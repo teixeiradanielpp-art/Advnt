@@ -1722,17 +1722,36 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     return sessao ? sessao.user : "anon";
   }
 
+
+  function arcadeLerRecordes() {
+    try {
+      const dados = JSON.parse(localStorage.getItem(STORE_RECORDE) || "{}");
+      return dados && typeof dados === "object" && !Array.isArray(dados)
+        ? dados
+        : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
   function arcadeRecordeDe() {
-    const todos = lerJSON(STORE_RECORDE, {});
+    const todos = arcadeLerRecordes();
     const n = Number(todos[arcadeChave()]);
     return Number.isFinite(n) ? n : 0;
   }
 
   function arcadeGravarRecorde(pontos) {
-    const todos = lerJSON(STORE_RECORDE, {});
-    if (!(todos[arcadeChave()] >= pontos)) {
+    const todos = arcadeLerRecordes();
+    if (!(Number(todos[arcadeChave()]) >= pontos)) {
       todos[arcadeChave()] = pontos;
-      gravarJSON(STORE_RECORDE, todos);
+      try {
+        localStorage.setItem(STORE_RECORDE, JSON.stringify(todos));
+      } catch (e) {
+        // Não foi possível guardar o recorde.
+      }
+    }
+  }
+
     }
   }
 
