@@ -1723,7 +1723,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   }
 
 
-  function arcadeLerRecordes() {
+   function arcadeLerRecordes() {
     try {
       const dados = JSON.parse(localStorage.getItem(STORE_RECORDE) || "{}");
       return dados && typeof dados === "object" && !Array.isArray(dados)
@@ -1749,9 +1749,6 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
       } catch (e) {
         // Não foi possível guardar o recorde.
       }
-    }
-  }
-
     }
   }
 
