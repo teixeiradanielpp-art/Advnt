@@ -1,0 +1,2073 @@
+(() => {
+  "use strict";
+
+  const MAX_DIA = 24;
+  const STORE = "advent-visitados-v1";
+
+  // As contas e palavras-passe são agora verificadas exclusivamente no servidor Netlify.
+
+  // Artículos de la tienda (se pueden cambiar o ampliar más adelante).
+  const LOJA = [
+    { id: "arequipe", nome: "Arequipe", emoji: "🍮", preco: 50, img: "photos/arequipe.png", desc: "Un dulce riquísimo" },
+    { id: "foto",   nome: "Foto secreta", emoji: "📸", preco: 100, desc: "Desbloquea una foto escondida." },
+    { id: "deseo",  nome: "Deseo extra",  emoji: "⭐", preco: 150, desc: "Un deseo más en la estrella." }
+  ];
+
+  // Interruptor de la tienda: false = no disponible (no se puede comprar nada).
+  // Cuando quieras habilitarla, cambia false por true.
+  const LOJA_ATIVA = false;
+
+  // Tamaño (en píxeles) de las fotos de los artículos de la tienda.
+  const LOJA_IMG_TAM = 110;
+
+  // Créditos, prémios e compras são guardados exclusivamente no servidor.
+
+  // Zona horaria del calendario: los días cambian a medianoche en España.
+  const TZ = "Europe/Madrid";
+
+  // Días que aparecen en el árbol (de la base a la estrella, izquierda → derecha).
+  const DIAS = [1, 5, 10, 15, 20, 24];
+
+  // Posiciones de los adornos en el árbol, de la estrella (arriba) a la base.
+  // Base: 1 5 10 · medio: 15 20 · arriba: 24
+  const POSICOES = [
+    [[320, 175]],                                  // 24
+    [[245, 375], [395, 375]],                      // 15 20 (centrados)
+    [[185, 505], [320, 505], [455, 505]]           // 1 5 10
+  ];
+
+  const CORES = ["#c0392b", "#e1a12a", "#3b7fb5", "#1d6b45", "#d35400", "#8e3b46"];
+
+  // Leyendas de los 24 días. Puedes cambiarlas por el texto que quieras.
+  const LEGENDAS = {
+    1:  "La Navidad empieza con una luz 🎄",
+    2:  "Luces que calientan el corazón ✨",
+    3:  "La primera nieve del año ❄️",
+    4:  "Un destello de felicidad 🌟",
+    5:  "Regalos y sonrisas 🎁",
+    6:  "El olor a Navidad está en el aire 🕯️",
+    7:  "Todo empieza con un árbol 🌲",
+    8:  "Noche de luces y magia 🌙",
+    9:  "Un regalo envuelto con cariño 🎀",
+    10: "El bosque también celebra 🌲",
+    11: "Lo mejor de estas fechas es compartir 🎉",
+    12: "Cada luz cuenta una historia ✨",
+    13: "Un rincón lleno de espíritu navideño 🏡",
+    14: "Mercadillos, canela y alegría 🎄",
+    15: "Tradiciones que se repiten cada año ❤️",
+    16: "Bolas de colores, recuerdos eternos 💙",
+    17: "Adornos hechos con cariño 🧵",
+    18: "La Navidad llega a todas partes 🌍",
+    19: "Rojo, verde y dorado ❤️💚💛",
+    20: "La magia está en los detalles ✨",
+    21: "Un rincón de pura alegría 🎁",
+    22: "Casi está... quedan pocos días ⏳",
+    23: "Nochebuena de sueños 🎅",
+    24: "¡Feliz Navidad! 🎄🎁✨"
+  };
+
+  // Días que muestran vídeo en vez de foto. Ej.: 3: "photos/3.mp4"
+  // (vacío por ahora: todos los días muestran foto)
+  const VIDEOS = {};
+
+  // Fotos intercambiadas entre los días 10 y 15 (el archivo no se renombra).
+  const FOTO_DIA = { 10: 15, 15: 10 };
+
+  // Enigma antes da foto. Deja {} para desactivarlo.
+  // Cada opción puede ser un texto o { texto, foge, cliques }.
+  // "correta" se compara con el texto de la opción (sin distinguir mayúsculas).
+  const PERGUNTAS = {
+    5: {
+      pergunta: "¿Quién es la persona más paciente?",
+      opcoes: [
+        { texto: "Ruthmaglis", foge: true },
+        "Daniel",
+        { texto: "Oscar", cliques: 5 }
+      ],
+      correta: "Oscar",
+      dica: "Piensa bien… hay que ser paciente"
+    }
+  };
+
+  // Juegos antes de la foto (además de los enigmas). Deja {} para desactivarlos.
+  const JOGOS = { 1: "romano", 10: "musculacao", 15: "labirinto", 20: "toupeira" };
+
+  // Pregunta que aparece DESPUÉS del mini juego (días 10 y 15).
+  const PERGUNTAS_DEPOIS = {
+    10: {
+      pergunta: "¿Quién soy yo? 😅❤️",
+      texto: `Es una persona con una personalidad fuerte, de esas que no pasan desapercibidas. A veces se busca problemas donde ni siquiera los hay, hace berrinches por cosas pequeñas y consigue enfadarse sola antes de que a alguien le dé tiempo a hacerle nada. Tiene el don de complicar lo que podría ser sencillo, de emperrarse con los detalles y de ponerse de mal humor sin que los demás entiendan muy bien por qué.
+
+Es terca, un poquito dramática y, a veces, difícil de aguantar. Le gusta tener razón, incluso cuando sabe que quizá no la tenga, y puede convertir una tontería en una gran discusión. Pero, detrás de ese carácter complicado, hay un corazón enorme y muy querido.
+
+Es de esas personas que pueden refunfuñar, quejarse y hacer berrinches, pero que también saben cuidar, preocuparse y demostrar cariño a su manera. Tiene una dulzura que no siempre muestra a primera vista, pero que aparece en los pequeños gestos y en la forma en que quiere a los demás.
+
+En el fondo, es una mezcla de mal carácter con buen corazón, de berrinches con abrazos, de terquedad con cariño. Puede dar algo de trabajo, es verdad, pero también tiene un lado tan genuino y especial que es imposible no quererla.`,
+      opcoes: ["Ruth", "Negra", "Oscar", "Daniel", "Celina"],
+      correta: "Negra",
+      dica: "No es esa… piensa en quién se esconde detrás de estas palabras."
+    },
+    15: {
+      pergunta: "¿Quién soy yo? 🌻❤️",
+      texto: `Encuentra siempre fuerzas para seguir luchando. Es querida, cariñosa y tiene una manera especial de hacer más bonitos los días de los demás, incluso cuando sus propios días no son tan fáciles.
+
+Le encanta perderse en la belleza de los paisajes, quedarse contemplando una puesta de sol y encontrar paz en las pequeñas cosas que, para muchos, pasan desapercibidas. Tiene un alma libre, un corazón de niña y unas ganas enormes de jugar, reír y ver el mundo con esa magia de quien todavía cree en la belleza de todo. Pero, a veces, se obliga a vestir el traje de adulta, intenta mostrar fuerza, madurez y que tiene todo bajo control, incluso cuando, por dentro, solo querría poder ser pequeñita, despreocupada y dejar que la cuiden también.
+
+Siente una pasión especial por los girasoles, quizá porque, igual que ellos, busca siempre la luz, incluso después de los días más grises. Está hecha de fuerza y sensibilidad, de valentía y dulzura, de una mujer que intenta ser fuerte por fuera, pero que nunca dejó morir a la niña bonita que guarda dentro de sí.`,
+      opcoes: ["Ruth", "Negra", "Daniel", "Oscar", "Celina"],
+      correta: "Celina",
+      dica: "No es esa… piensa en quién se esconde detrás de estas palabras."
+    }
+  };
+
+  // Día 15: levantamientos necesarios para desbloquear la foto.
+  const REPETICOES = 35;
+
+  // Día 20: el topo solo asoma un instante (ms) y tarda un poco en volver a salir.
+  const TOPO_VISIVEL = 300;
+  const TOPO_ESPERA_MIN = 430;
+  const TOPO_ESPERA_MAX = 950;
+
+  // Laberinto mágico del día 10 (15×15). "#" = muro de hielo, "S" = salida, "E" = regalo.
+  const LABIRINTO = [
+    "###############",
+    "#S..#.......#.#",
+    "###.#.#.###.#.#",
+    "#.#.#.#...#...#",
+    "#.#.###.#.###.#",
+    "#.#...#.#.#.#.#",
+    "#.###.###.#.#.#",
+    "#...#.....#...#",
+    "#.#.#######.###",
+    "#.#.....#...#.#",
+    "#.###.###.###.#",
+    "#.#.#.....#...#",
+    "#.#.#######.#.#",
+    "#...........#E#",
+    "###############"
+  ];
+
+  // Casillas que ilumina la estrella (radio en casillas). Menos = más difícil.
+  const RAIO_NEVOA = 2;
+
+  // Laberinto de Roma del día 1 (13×13): Oscar (👦) busca a Ruth (👧).
+  const LABIRINTO_ROMANO = [
+    "#############",
+    "#S....#.....#",
+    "#####.#.###.#",
+    "#...#.#...#.#",
+    "#.#.#.#.#.#.#",
+    "#E#.#.#.#.#.#",
+    "###.#.###.#.#",
+    "#...#.#...#.#",
+    "#.###.#.###.#",
+    "#...#...#.#.#",
+    "#.#.#####.#.#",
+    "#.#.........#",
+    "#############"
+  ];
+
+  // Ajustes del laberinto de Roma (sin niebla, con corazones).
+  const ROMANO = {
+    mapa: LABIRINTO_ROMANO,
+    jogador: "👦",
+    objetivo: "👧",
+    rastro: "❤",
+    tema: "romano",
+    nevoa: false,
+    instrucao: "Oscar tiene que encontrar a Ruth en el laberinto de Roma 💘",
+    aria: "Laberinto de Roma: lleva a Oscar hasta Ruth con las flechas, deslizando el dedo o con los botones",
+    vitoria: "💘 ¡Oscar encontró a Ruth! 💘"
+  };
+
+  const arvore = document.getElementById("arvore");
+  const estado = document.getElementById("estado");
+  const modal = document.getElementById("modal");
+  const titulo = document.getElementById("modal-titulo");
+  const foto = document.getElementById("modal-foto");
+  const video = document.getElementById("modal-video");
+  const legenda = document.getElementById("modal-legenda");
+  const btnFechar = document.getElementById("fechar");
+  const btnAnterior = document.getElementById("anterior");
+  const btnSeguinte = document.getElementById("seguinte");
+  const quiz = document.getElementById("quiz");
+  const quizTexto = document.getElementById("quiz-texto");
+  const quizPergunta = document.getElementById("quiz-pergunta");
+  const quizOpcoes = document.getElementById("quiz-opcoes");
+  const quizFeedback = document.getElementById("quiz-feedback");
+  const jogo = document.getElementById("jogo");
+  const labirinto = document.getElementById("labirinto");
+  const tabuleiro = document.getElementById("tabuleiro");
+  const jogador = document.getElementById("jogador");
+  const jogoFeedback = document.getElementById("jogo-feedback");
+  const labirintoBloco = document.getElementById("labirinto-bloco");
+  const labInstrutcao = document.getElementById("lab-instrucao");
+  const musculacaoBloco = document.getElementById("musculacao-bloco");
+  const musculacao = document.getElementById("musculacao");
+  const barra = document.getElementById("barra");
+  const atleta = document.getElementById("atleta");
+  const levantamentos = document.getElementById("levantamentos");
+  const repeticoes = document.getElementById("repeticoes");
+  const muscInstrucao = document.getElementById("musc-instrucao");
+  const botaoLevantar = document.getElementById("levantar");
+  const toupeiraBloco = document.getElementById("toupeira-bloco");
+  const toupeiraJogo = document.getElementById("toupeira");
+  const toupeiraInstrutcao = document.getElementById("toupeira-instrucao");
+  const toupeiraGolpes = document.getElementById("toupeira-golpes");
+  const buracos = [...document.querySelectorAll("#toupeira .buraco")];
+  const deseoModal = document.getElementById("deseo-modal");
+  const deseoForm = document.getElementById("deseo-form");
+  const deseoNome = document.getElementById("deseo-nome");
+  const deseoTexto = document.getElementById("deseo-texto");
+  const deseoEstado = document.getElementById("deseo-estado");
+  const deseoFechar = document.getElementById("deseo-fechar");
+  const estrelaModal = document.getElementById("estrela-modal");
+  const estrelaForm = document.getElementById("estrela-form");
+  const estrelaNome = document.getElementById("estrela-nome");
+  const estrelaEstado = document.getElementById("estrela-estado");
+  const estrelaPremio = document.getElementById("estrela-premio");
+  const estrelaPremioNome = document.getElementById("estrela-premio-nome");
+  const estrelaFechar = document.getElementById("estrela-fechar");
+  const contaAbrir = document.getElementById("conta-abrir");
+  const contaInfo = document.getElementById("conta-info");
+  const contaPessoa = document.getElementById("conta-pessoa");
+  const contaSaldo = document.getElementById("conta-saldo");
+  const contaSair = document.getElementById("conta-sair");
+  const lojaAbrir = document.getElementById("loja-abrir");
+  const loginModal = document.getElementById("login-modal");
+  const loginForm = document.getElementById("login-form");
+  const loginUser = document.getElementById("login-user");
+  const loginPass = document.getElementById("login-pass");
+  const loginErro = document.getElementById("login-erro");
+  const loginFechar = document.getElementById("login-fechar");
+  const lojaModal = document.getElementById("loja-modal");
+  const lojaFechar = document.getElementById("loja-fechar");
+  const lojaItens = document.getElementById("loja-itens");
+  const lojaCreditos = document.getElementById("loja-creditos");
+  const lojaEstado = document.getElementById("loja-estado");
+  const creditosAviso = document.getElementById("creditos-aviso");
+
+  const params = new URLSearchParams(window.location.search);
+  const demo = params.get("demo") === "1";
+  const linkDemo = document.getElementById("link-demo");
+  const linkReal = document.getElementById("link-real");
+  if (linkDemo) linkDemo.hidden = demo;
+  if (linkReal) linkReal.hidden = !demo;
+
+  // Fecha actual en la zona horaria de España, independientemente del equipo.
+  function fechaMadrid() {
+    const partes = new Intl.DateTimeFormat("en-CA", {
+      timeZone: TZ,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).formatToParts(new Date());
+    const valor = (tipo) => Number(partes.find((p) => p.type === tipo).value);
+    return { ano: valor("year"), mes: valor("month") - 1, dia: valor("day") };
+  }
+
+  function visitados() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(STORE) || "[]"));
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function marcarVisitado(dia) {
+    const s = visitados();
+    s.add(dia);
+    try {
+      localStorage.setItem(STORE, JSON.stringify([...s]));
+    } catch (e) {
+      /* almacenamiento no disponible: no es grave */
+    }
+  }
+
+  // Deseos escritos al abrir un regalo (se guardan en este dispositivo).
+  const STORE_DESEOS = "advent-deseos-v1";
+
+  function desejos() {
+    try {
+      return JSON.parse(localStorage.getItem(STORE_DESEOS) || "{}") || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function guardarDesejo(indice, dados) {
+    const todos = desejos();
+    todos[indice] = dados;
+    try {
+      localStorage.setItem(STORE_DESEOS, JSON.stringify(todos));
+    } catch (e) {
+      /* almacenamiento no disponible: no es grave */
+    }
+  }
+
+  function diasAbertos() {
+    if (demo) return MAX_DIA;
+    const { mes, dia } = fechaMadrid(); // 0 = enero, 11 = diciembre
+    if (mes === 11) return Math.min(MAX_DIA, dia);
+    if (mes < 11) return 0;
+    return MAX_DIA; // enero en adelante: mantiene visibles todos los días del año anterior
+  }
+
+  // Desfase (em ms) entre a hora de Madrid e o UTC num dado instante.
+  function offsetMadrid(instante) {
+    const p = new Intl.DateTimeFormat("en-US", {
+      timeZone: TZ,
+      hour12: false,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    }).formatToParts(new Date(instante)).reduce((acc, x) => {
+      acc[x.type] = x.value;
+      return acc;
+    }, {});
+    const comoUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+    return comoUTC - instante;
+  }
+
+  // Instante exato em que é meia-noite em Madrid (mes: 0 = janeiro).
+  function meiaNoiteMadrid(ano, mes, dia) {
+    const palpite = Date.UTC(ano, mes, dia, 0, 0, 0);
+    let t = palpite - offsetMadrid(palpite);
+    t = palpite - offsetMadrid(t);
+    return t;
+  }
+
+  // Instante em que o calendário abre (1 de dezembro, 00:00 de Madrid).
+  function alvoAbertura() {
+    const { ano, mes } = fechaMadrid();
+    return meiaNoiteMadrid(mes === 11 ? ano + 1 : ano, 11, 1);
+  }
+
+  // Contagem decrescente: dias, horas, minutos e segundos.
+  const CD = {
+    caixa: document.getElementById("contagem"),
+    d: document.getElementById("cd-d"),
+    h: document.getElementById("cd-h"),
+    m: document.getElementById("cd-m"),
+    s: document.getElementById("cd-s")
+  };
+  let timerContagem = null;
+  let alvoContagem = 0;
+
+  function pararContagem() {
+    if (timerContagem) {
+      clearInterval(timerContagem);
+      timerContagem = null;
+    }
+    if (CD.caixa) CD.caixa.hidden = true;
+  }
+
+  function mostrarContagem(mostrar) {
+    if (!CD.caixa) return;
+    if (!mostrar) {
+      pararContagem();
+      return;
+    }
+    if (timerContagem) return;
+    alvoContagem = alvoAbertura();
+    CD.caixa.hidden = false;
+
+    const tique = () => {
+      const resta = alvoContagem - Date.now();
+      if (resta <= 0) {
+        pararContagem();
+        render(); // já é 1 de dezembro em Madrid: abre o dia 1
+        return;
+      }
+      const total = Math.floor(resta / 1000);
+      CD.d.textContent = String(Math.floor(total / 86400));
+      CD.h.textContent = String(Math.floor((total % 86400) / 3600)).padStart(2, "0");
+      CD.m.textContent = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+      CD.s.textContent = String(total % 60).padStart(2, "0");
+    };
+
+    tique();
+    timerContagem = setInterval(tique, 250);
+  }
+
+  function atualizarEstado(abertos) {
+    if (abertos === 0) {
+      estado.textContent = "⏳ El calendario se abre el 1 de diciembre";
+      mostrarContagem(true);
+      return;
+    }
+
+    mostrarContagem(false);
+
+    if (demo) {
+      estado.textContent = "🔓 Modo demostración — todos los días abiertos";
+    } else if (abertos < MAX_DIA) {
+      const n = DIAS.filter((d) => d <= abertos).length;
+      estado.textContent = `🎁 ${n} de ${DIAS.length} días abiertos`;
+    } else {
+      estado.textContent = `🎄 Todos los ${DIAS.length} días abiertos — ¡Feliz Navidad!`;
+    }
+  }
+
+  function enfeiteSVG(dia, x, y, bloqueado, jaVisto) {
+    const cor = CORES[dia % CORES.length];
+    const n = String(dia).padStart(2, "0");
+    const rotulo = bloqueado ? `Día ${dia} bloqueado` : `Abrir foto del día ${dia}`;
+    let extra = "";
+
+    if (bloqueado) {
+      extra = `<text class="numero" x="${x + 15}" y="${y + 14}" font-size="13">🔒</text>`;
+    } else if (jaVisto) {
+      extra = `
+        <circle class="visto" cx="${x + 17}" cy="${y + 16}" r="10"></circle>
+        <text class="visto-txt" x="${x + 17}" y="${y + 20}">✓</text>`;
+    }
+
+    return `
+      <g class="bola${bloqueado ? " bloqueada" : ""}" data-dia="${dia}"
+         role="button" tabindex="${bloqueado ? -1 : 0}" aria-label="${rotulo}">
+        <line class="fio-enfeite" x1="${x}" y1="${y - 22}" x2="${x}" y2="${y - 13}"></line>
+        <rect class="pino" x="${x - 4}" y="${y - 17}" width="8" height="5" rx="1"></rect>
+        <circle class="corpo" cx="${x}" cy="${y}" r="22" fill="${cor}"></circle>
+        <ellipse class="brilho" cx="${x - 7}" cy="${y - 9}" rx="6" ry="3.5" transform="rotate(-30 ${x - 7} ${y - 9})"></ellipse>
+        <text class="numero" x="${x}" y="${y + 6}" text-anchor="middle">${n}</text>
+        ${extra}
+      </g>`;
+  }
+
+  function render() {
+    const abertos = diasAbertos();
+    const jaVistos = visitados();
+    atualizarEstado(abertos);
+
+    // Numeración de la base a la estrella, usando solo los días de la lista DIAS.
+    let indice = 0;
+    let enfeites = "";
+    const linhas = [...POSICOES].reverse(); // de la base a la estrella
+    for (const posicoes of linhas) {
+      for (const [x, y] of posicoes) {
+        const dia = DIAS[indice++];
+        enfeites += enfeiteSVG(dia, x, y, dia > abertos, jaVistos.has(dia));
+      }
+    }
+
+    // Árbol dibujado a mano por capas, con puntas suaves y colores armoniosos.
+    const CAMADAS = [
+      { apex: 360, base: 570, half: 250, cor: "#0d5c3a" },
+      { apex: 292, base: 496, half: 206, cor: "#116b44" },
+      { apex: 224, base: 422, half: 166, cor: "#157a4e" },
+      { apex: 158, base: 346, half: 126, cor: "#198a58" },
+      { apex: 96,  base: 266, half: 86,  cor: "#1d9a63" }
+    ];
+
+    function bordaInferior(base, half) {
+      const cx = 320;
+      return `M${cx + half} ${base - 8}
+        Q${cx + half * 0.86} ${base + 13} ${cx + half * 0.64} ${base - 1}
+        Q${cx + half * 0.43} ${base + 15} ${cx + half * 0.21} ${base - 1}
+        Q${cx} ${base + 17} ${cx - half * 0.21} ${base - 1}
+        Q${cx - half * 0.43} ${base + 15} ${cx - half * 0.64} ${base - 1}
+        Q${cx - half * 0.86} ${base + 13} ${cx - half} ${base - 8}`;
+    }
+
+    let copa = "";
+    for (const c of CAMADAS) {
+      const b = bordaInferior(c.base, c.half);
+      const curvas = b.slice(b.indexOf("Q")); // solo las curvas, sin la "M" inicial
+      copa += `<path class="camada" fill="${c.cor}" d="M320 ${c.apex} L${320 + c.half} ${c.base - 8} ${curvas} L320 ${c.apex} Z"></path>`;
+      copa += `<path class="neve-copa" d="${b}"></path>`;
+      copa += `<path class="borda" d="${b}"></path>`;
+    }
+
+    // Guirnaldas discretas con luces cálidas.
+    const grinaldas = [
+      [136, 528, 320, 566, 504, 524],
+      [174, 452, 320, 490, 466, 448],
+      [212, 376, 320, 412, 428, 372],
+      [252, 300, 320, 334, 388, 296],
+      [282, 222, 320, 252, 358, 218]
+    ];
+    let luzes = "";
+    for (const [x0, y0, cx, cy, x1, y1] of grinaldas) {
+      luzes += `<path class="fio-luz" d="M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}"></path>`;
+      for (let i = 0; i <= 8; i++) {
+        const t = i / 8;
+        const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t ** 2 * x1;
+        const y = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t ** 2 * y1;
+        luzes += `<circle class="luz-brilho" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"></circle>`;
+        luzes += `<circle class="luz" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2"></circle>`;
+      }
+    }
+
+    // Regalos colocados, con cintas y lazos coordinados.
+    const presentes = [
+      [196, 596, 88, 64, "#c0392b", "#f6e6b8"],
+      [278, 580, 76, 80, "#e1a12a", "#c0392b"],
+      [348, 600, 92, 60, "#3b7fb5", "#f6e6b8"],
+      [424, 586, 76, 74, "#c0392b", "#e1a12a"],
+      [248, 650, 96, 44, "#3b7fb5", "#e1a12a"],
+      [352, 650, 92, 44, "#c0392b", "#f6e6b8"]
+    ];
+    let presentesSVG = "";
+    const meusDesejos = desejos();
+    presentes.forEach(([x, y, w, h, cor, laco], i) => {
+      const aberto = Boolean(meusDesejos[i]);
+      presentesSVG += `
+        <g class="presente${aberto ? " aberto" : ""}" data-presente="${i}"
+           role="button" tabindex="0" aria-label="Abrir regalo y pedir un deseo">
+          <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${cor}"></rect>
+          <rect class="interior" x="${x + 4}" y="${y + 3}" width="${w - 8}" height="5" rx="2.5"></rect>
+          <rect x="${x}" y="${y + h * 0.34}" width="${w}" height="${Math.max(9, h * 0.17)}" fill="${laco}"></rect>
+          <rect x="${x + w * 0.44}" y="${y}" width="${Math.max(10, w * 0.13)}" height="${h}" fill="${laco}"></rect>
+          <g class="tampa">
+            <rect class="neve-presente" x="${x + 2}" y="${y - 4}" width="${w - 4}" height="10" rx="5"></rect>
+            <circle cx="${x + w * 0.44 - 7}" cy="${y - 2}" r="7" fill="${laco}"></circle>
+            <circle cx="${x + w * 0.57 + 7}" cy="${y - 2}" r="7" fill="${laco}"></circle>
+          </g>
+        </g>`;
+    });
+
+    arvore.innerHTML = `
+      <!-- Árbol por capas suaves, con luces, estrella y regalos -->
+      <ellipse class="sombra" cx="320" cy="694" rx="228" ry="13"></ellipse>
+      <circle class="halo" cx="320" cy="330" r="252"></circle>
+      ${copa}
+      ${luzes}
+      <rect class="tronco" x="300" y="562" width="40" height="70" rx="5"></rect>
+      ${presentesSVG}
+      ${enfeites}
+      <g class="estrela-g" data-estrela="1" role="button" tabindex="0"
+         aria-label="Toca la estrella para ganar un regalo">
+        <circle class="estrela-toque" cx="320" cy="72" r="44"></circle>
+        <circle class="brilho-estrela" cx="320" cy="70" r="38"></circle>
+        <text class="estrela" x="320" y="88" text-anchor="middle" font-size="58">★</text>
+      </g>
+    `;
+  }
+
+  function carregarFoto(dia) {
+    // Fotos intercambiadas entre los días 10 y 15.
+    const numero = FOTO_DIA[dia] || dia;
+    const n = String(numero).padStart(2, "0");
+    const v = Date.now(); // evita que el navegador muestre una foto antigua en caché
+    // Acepta tanto "01.jpg" como "1.jpeg" (el nombre que cada persona use).
+    const fontes = [
+      `photos/${n}.jpg`,
+      `photos/${n}.jpeg`,
+      `photos/${numero}.jpg`,
+      `photos/${numero}.jpeg`,
+      `photos/${n}.png`,
+      `photos/${n}.svg`
+    ].map((u) => `${u}?v=${v}`);
+    let indice = 0;
+    foto.onerror = () => {
+      indice++;
+      if (indice < fontes.length) foto.src = fontes[indice];
+    };
+    foto.src = fontes[0];
+  }
+
+  // Respostas certas apenas nesta sessão (não são guardadas):
+  // cada vez que a janela é fechada e reaberta, a pergunta volta.
+  const respondidas = new Set();
+
+  function mostrarQuiz(dia, q, depois = false) {
+    quiz.hidden = false;
+    quiz.classList.remove("tremer");
+    quizTexto.textContent = q.texto || "";
+    quizTexto.hidden = !q.texto;
+    quizPergunta.textContent = q.pergunta;
+    quizFeedback.textContent = "";
+    quizFeedback.className = "quiz-feedback";
+    quizOpcoes.innerHTML = "";
+
+    q.opcoes.forEach((opcao) => {
+      const texto = typeof opcao === "string" ? opcao : opcao.texto;
+      const foge = typeof opcao === "object" && opcao.foge;
+      const cliques = (typeof opcao === "object" && Number(opcao.cliques)) || 1;
+
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = "quiz-opcao";
+      botao.textContent = texto;
+
+      if (foge) {
+        // Botão impossível de clicar: foge do rato e do toque.
+        botao.classList.add("fujona");
+        botao.dataset.fugas = "0";
+        botao.addEventListener("pointerenter", (e) => fugir(botao, e));
+        botao.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          fugir(botao, e);
+        });
+        botao.addEventListener("click", (e) => {
+          e.preventDefault();
+          fugir(botao, e);
+        });
+      } else if (cliques > 1) {
+        // Opção "teimosa": só conta ao fim de N cliques, sem mostrar o progresso.
+        botao.dataset.cliques = "0";
+        botao.dataset.alvo = String(cliques);
+        botao.addEventListener("click", () => {
+          const n = Number(botao.dataset.cliques) + 1;
+          botao.dataset.cliques = String(n);
+
+          if (n >= cliques) {
+            responder(dia, q, texto, botao, depois);
+            return;
+          }
+
+          // Só um pulso, para saberem que o clique contou.
+          botao.classList.remove("pulso");
+          void botao.offsetWidth;
+          botao.classList.add("pulso");
+        });
+      } else {
+        botao.addEventListener("click", () => responder(dia, q, texto, botao, depois));
+      }
+
+      quizOpcoes.appendChild(botao);
+    });
+  }
+
+  // Move o botão para outro sítio, sem tapar as outras opções.
+  function fugir(botao) {
+    const caixa = botao.offsetParent || quiz; // .modal-conteudo
+    const larg = botao.offsetWidth;
+    const alt = botao.offsetHeight;
+    const baseX = botao.offsetLeft;
+    const baseY = botao.offsetTop;
+
+    const minDx = -baseX + 8;
+    const maxDx = Math.max(minDx, caixa.clientWidth - baseX - larg - 8);
+    const minDy = -baseY + 8;
+    const maxDy = Math.max(minDy, caixa.clientHeight - baseY - alt - 8);
+
+    const outros = [...quizOpcoes.querySelectorAll(".quiz-opcao")].filter((b) => b !== botao);
+
+    let escolha = null;
+    for (let i = 0; i < 24; i++) {
+      const dx = minDx + Math.random() * (maxDx - minDx);
+      const dy = minDy + Math.random() * (maxDy - minDy);
+      if (Math.abs(dx) < 45 && Math.abs(dy) < 34) continue;
+
+      const x = baseX + dx;
+      const y = baseY + dy;
+      const tapa = outros.some((o) => (
+        x < o.offsetLeft + o.offsetWidth + 10 &&
+        x + larg + 10 > o.offsetLeft &&
+        y < o.offsetTop + o.offsetHeight + 10 &&
+        y + alt + 10 > o.offsetTop
+      ));
+
+      if (!tapa) {
+        escolha = { dx, dy };
+        break;
+      }
+    }
+
+    if (!escolha) escolha = { dx: maxDx, dy: minDy };
+    botao.style.transform = `translate(${escolha.dx.toFixed(1)}px, ${escolha.dy.toFixed(1)}px)`;
+
+    const n = Number(botao.dataset.fugas || 0) + 1;
+    botao.dataset.fugas = String(n);
+    if (n === 3) {
+      quizFeedback.textContent = "Ruthmaglis se escapa… quizá no sea la respuesta 😉";
+      quizFeedback.className = "quiz-feedback";
+    }
+  }
+
+  function esconderQuiz() {
+    quiz.hidden = true;
+    quiz.classList.remove("tremer");
+    quizFeedback.textContent = "";
+    quizTexto.hidden = true;
+    quizTexto.textContent = "";
+  }
+
+  function responder(dia, q, escolha, botao, depois = false) {
+    const certa = String(escolha).trim().toLowerCase() === String(q.correta).trim().toLowerCase();
+
+    if (certa) {
+      respondidas.add(depois ? "depois-" + dia : dia);
+      quizFeedback.textContent = "¡Correcto! 🎉";
+      quizFeedback.className = "quiz-feedback ok";
+      quizOpcoes.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+      setTimeout(() => {
+        if (!modal.hidden && modal.dataset.dia === String(dia)) abrir(dia);
+      }, 700);
+      return;
+    }
+
+    botao.classList.add("errada");
+    botao.disabled = true;
+    quizFeedback.textContent = q.dica || "No es esa… inténtalo otra vez.";
+    quizFeedback.className = "quiz-feedback erro";
+    quiz.classList.remove("tremer");
+    void quiz.offsetWidth; // reinicia a animação
+    quiz.classList.add("tremer");
+  }
+
+  // Juegos completados en esta sesión (no se guardan): al cerrar, se repiten.
+  const jogosFeitos = new Set();
+
+  const DIRECOES = {
+    cima: [0, -1],
+    baixo: [0, 1],
+    esquerda: [-1, 0],
+    direita: [1, 0]
+  };
+
+  let lab = null; // { dia, x, y, larg, alt, ativo }
+  let musc = null; // { dia, contagem, ativo, timer }
+  let topo = null; // { dia, ativo, timer, atual, acertos }
+
+  function esconderJogo() {
+    jogo.hidden = true;
+    jogoFeedback.textContent = "";
+    jogoFeedback.className = "jogo-feedback";
+    labirinto.classList.remove("vencido", "tema-romano");
+    jogador.textContent = "✦";
+    lab = null;
+
+    labirintoBloco.hidden = true;
+    musculacaoBloco.hidden = true;
+    musculacao.classList.remove("vencido", "esforco");
+    barra.classList.remove("subiu");
+    atleta.classList.remove("subiu");
+    levantamentos.textContent = "0";
+    botaoLevantar.disabled = false;
+    botaoLevantar.textContent = "¡Levanta! 💪";
+    if (musc && musc.timer) clearTimeout(musc.timer);
+    musc = null;
+
+    toupeiraBloco.hidden = true;
+    toupeiraJogo.classList.remove("vencido");
+    buracos.forEach((b) => b.classList.remove("fora", "acerto", "erro"));
+    if (topo && topo.timer) clearTimeout(topo.timer);
+    topo = null;
+  }
+
+  function posicionarJogador() {
+    const larg = (100 / lab.larg) + "%";
+    const alt = (100 / lab.alt) + "%";
+    jogador.style.width = larg;
+    jogador.style.height = alt;
+    jogador.style.left = (lab.x * 100 / lab.larg) + "%";
+    jogador.style.top = (lab.y * 100 / lab.alt) + "%";
+  }
+
+  // Tamaño de una casilla en píxeles: los símbolos se adaptan al tablero.
+  function ajustarTamanho() {
+    if (!lab) return;
+    const cel = labirinto.clientWidth / lab.larg;
+    labirinto.style.setProperty("--cel", cel.toFixed(2) + "px");
+  }
+
+  // Niebla: solo se ve alrededor de la estrella; lo explorado queda tenue.
+  function atualizarNevoeiro() {
+    if (!lab) return;
+    const celulas = tabuleiro.children;
+
+    for (let y = 0; y < lab.alt; y++) {
+      for (let x = 0; x < lab.larg; x++) {
+        const cel = celulas[y * lab.larg + x];
+        if (!cel) continue;
+
+        if (!lab.nevoa) {
+          cel.classList.remove("oculta", "lembrada");
+          continue;
+        }
+
+        const perto = Math.hypot(x - lab.x, y - lab.y) <= RAIO_NEVOA;
+        if (perto) lab.vistos.add(x + "," + y);
+
+        const lembrada = lab.vistos.has(x + "," + y);
+        cel.classList.toggle("oculta", !lembrada);
+        cel.classList.toggle("lembrada", lembrada && !perto);
+      }
+    }
+  }
+
+  function mostrarLabirinto(dia, cfg = {}) {
+    const mapa = cfg.mapa || LABIRINTO;
+
+    jogo.hidden = false;
+    labirintoBloco.hidden = false;
+    musculacaoBloco.hidden = true;
+    jogoFeedback.textContent = "";
+    jogoFeedback.className = "jogo-feedback";
+    labirinto.classList.remove("vencido");
+    labirinto.classList.toggle("tema-romano", cfg.tema === "romano");
+    labInstrutcao.textContent = cfg.instrucao ||
+      "Lleva la estrella ✦ hasta el regalo 🎁 entre la niebla";
+    labirinto.setAttribute("aria-label", cfg.aria ||
+      "Laberinto mágico: mueve la estrella hasta el regalo con las flechas, deslizando el dedo o con los botones");
+    jogador.textContent = cfg.jogador || "✦";
+
+    const alt = mapa.length;
+    const larg = mapa[0].length;
+    let inicio = { x: 1, y: 1 };
+
+    tabuleiro.innerHTML = "";
+    tabuleiro.style.gridTemplateColumns = `repeat(${larg}, 1fr)`;
+    tabuleiro.style.gridTemplateRows = `repeat(${alt}, 1fr)`;
+
+    mapa.forEach((linha, y) => {
+      [...linha].forEach((c, x) => {
+        const cel = document.createElement("div");
+        cel.className = "celula " + (c === "#" ? "parede" : "passagem");
+        if (cfg.tema === "romano") {
+          // Damero de mármol en el suelo y piedras con tonos alternos en los muros.
+          cel.classList.add(
+            c === "#"
+              ? ((x + y) % 2 ? "pedra-b" : "pedra-a")
+              : ((x + y) % 2 ? "mosaico-b" : "mosaico-a")
+          );
+        }
+        if (c === "S") inicio = { x, y };
+        if (c === "E") {
+          cel.classList.add("saida");
+          const icone = document.createElement("span");
+          icone.className = "saida-icone";
+          icone.textContent = cfg.objetivo || "🎁";
+          cel.appendChild(icone);
+        }
+        tabuleiro.appendChild(cel);
+      });
+    });
+
+    lab = {
+      dia, mapa, x: inicio.x, y: inicio.y, larg, alt,
+      ativo: true, vistos: new Set(),
+      nevoa: cfg.nevoa !== false,
+      rastro: cfg.rastro || "✦",
+      vitoria: cfg.vitoria || "✨ ¡Laberinto superado! ✨"
+    };
+    posicionarJogador();
+    atualizarNevoeiro();
+  }
+
+  // Chispas (o corazones) que ficam para trás ao andar (só decorativo).
+  function deixarRastro(x, y) {
+    const marca = document.createElement("span");
+    marca.className = "rastro";
+    marca.textContent = lab.rastro;
+    marca.style.width = (100 / lab.larg) + "%";
+    marca.style.height = (100 / lab.alt) + "%";
+    marca.style.left = (x * 100 / lab.larg) + "%";
+    marca.style.top = (y * 100 / lab.alt) + "%";
+    labirinto.appendChild(marca);
+    setTimeout(() => marca.remove(), 700);
+  }
+
+  function andarLabirinto(dir) {
+    if (!lab || !lab.ativo) return;
+    const d = DIRECOES[dir];
+    if (!d) return;
+
+    const nx = lab.x + d[0];
+    const ny = lab.y + d[1];
+    const linha = lab.mapa[ny];
+    if (!linha || linha[nx] === undefined) return;
+
+    if (linha[nx] === "#") {
+      // Bateu no muro: brilho rápido, sem sair do sítio.
+      jogador.classList.remove("bateu");
+      void jogador.offsetWidth;
+      jogador.classList.add("bateu");
+      return;
+    }
+
+    deixarRastro(lab.x, lab.y);
+    lab.x = nx;
+    lab.y = ny;
+    posicionarJogador();
+    atualizarNevoeiro();
+
+    if (linha[nx] === "E") vencerLabirinto();
+  }
+
+  function vencerLabirinto() {
+    const dia = lab.dia;
+    const vitoria = lab.vitoria;
+    lab.ativo = false;
+    jogosFeitos.add(dia);
+    // Se despeja la niebla para ver el camino recorrido.
+    tabuleiro.querySelectorAll(".celula").forEach((c) => {
+      c.classList.remove("oculta", "lembrada");
+    });
+    jogoFeedback.textContent = vitoria;
+    jogoFeedback.className = "jogo-feedback ok";
+    labirinto.classList.add("vencido");
+
+    setTimeout(() => {
+      if (!modal.hidden && modal.dataset.dia === String(dia)) abrir(dia);
+    }, 900);
+  }
+
+  // --- Día 15: levantamientos (REPETICOES) ---
+  function mostrarMusculacao(dia) {
+    jogo.hidden = false;
+    labirintoBloco.hidden = true;
+    musculacaoBloco.hidden = false;
+    jogoFeedback.textContent = "";
+    jogoFeedback.className = "jogo-feedback";
+
+    musc = { dia, contagem: 0, ativo: true, timer: null };
+    musculacao.classList.remove("vencido", "esforco");
+    barra.classList.remove("subiu");
+    atleta.classList.remove("subiu");
+    levantamentos.textContent = "0";
+    repeticoes.textContent = String(REPETICOES);
+    muscInstrucao.textContent =
+      `Levanta la barra ${REPETICOES} ${REPETICOES === 1 ? "vez" : "veces"} para desbloquear la foto`;
+    botaoLevantar.disabled = false;
+    botaoLevantar.textContent = "¡Levanta! 💪";
+  }
+
+  // Elige el mini juego del día (Roma, laberinto, musculación, topo…).
+  function mostrarJogo(dia) {
+    esconderJogo(); // deja limpios los bloques y los temporizadores del juego anterior
+    if (JOGOS[dia] === "musculacao") mostrarMusculacao(dia);
+    else if (JOGOS[dia] === "toupeira") mostrarToupeira(dia);
+    else if (JOGOS[dia] === "romano") mostrarLabirinto(dia, ROMANO);
+    else mostrarLabirinto(dia);
+  }
+
+  function soltarMais() {
+    const marca = document.createElement("span");
+    marca.className = "musculacao-mais";
+    marca.textContent = "+1";
+    musculacao.appendChild(marca);
+    setTimeout(() => marca.remove(), 700);
+  }
+
+  function levantarPeso() {
+    if (!musc || !musc.ativo) return;
+
+    musc.contagem += 1;
+    levantamentos.textContent = String(musc.contagem);
+    soltarMais();
+
+    barra.classList.add("subiu");
+    atleta.classList.add("subiu");
+    musculacao.classList.add("esforco");
+    if (musc.timer) clearTimeout(musc.timer);
+    musc.timer = setTimeout(() => {
+      barra.classList.remove("subiu");
+      atleta.classList.remove("subiu");
+      musculacao.classList.remove("esforco");
+    }, 170);
+
+    if (musc.contagem >= REPETICOES) vencerMusculacao();
+  }
+
+  function vencerMusculacao() {
+    const dia = musc.dia;
+    musc.ativo = false;
+    jogosFeitos.add(dia);
+
+    if (musc.timer) clearTimeout(musc.timer);
+    barra.classList.remove("subiu");
+    atleta.classList.remove("subiu");
+    musculacao.classList.remove("esforco");
+    musculacao.classList.add("vencido");
+    botaoLevantar.disabled = true;
+    botaoLevantar.textContent = "¡Bien hecho! 🎉";
+
+    jogoFeedback.textContent = `💪 ¡${REPETICOES} levantamientos! Foto desbloqueada`;
+    jogoFeedback.className = "jogo-feedback ok";
+
+    setTimeout(() => {
+      if (!modal.hidden && modal.dataset.dia === String(dia)) abrir(dia);
+    }, 1000);
+  }
+
+  // --- Día 20: golpea al topo ---
+  function mostrarToupeira(dia) {
+    jogo.hidden = false;
+    labirintoBloco.hidden = true;
+    musculacaoBloco.hidden = true;
+    toupeiraBloco.hidden = false;
+    jogoFeedback.textContent = "";
+    jogoFeedback.className = "jogo-feedback";
+
+    topo = { dia, ativo: true, timer: null, atual: -1, acertos: 0 };
+    toupeiraJogo.classList.remove("vencido");
+    buracos.forEach((b) => b.classList.remove("fora", "acerto", "erro"));
+    toupeiraGolpes.textContent = "0";
+    toupeiraInstrutcao.textContent =
+      "Golpea al Grinch cuando asome la cabeza para desbloquear la foto";
+    agendarTopo();
+  }
+
+  // Espera un poco y saca el topo por un agujero distinto del anterior.
+  function agendarTopo(espera) {
+    if (!topo || !topo.ativo) return;
+    const pausa = espera != null
+      ? espera
+      : TOPO_ESPERA_MIN + Math.random() * (TOPO_ESPERA_MAX - TOPO_ESPERA_MIN);
+
+    topo.timer = setTimeout(() => {
+      if (!topo || !topo.ativo) return;
+
+      let i = Math.floor(Math.random() * buracos.length);
+      if (buracos.length > 1 && i === topo.atual) {
+        i = (i + 1 + Math.floor(Math.random() * (buracos.length - 1))) % buracos.length;
+      }
+      topo.atual = i;
+      buracos[i].classList.add("fora");
+
+      topo.timer = setTimeout(() => {
+        if (!topo || !topo.ativo) return;
+        buracos[i].classList.remove("fora");
+        topo.atual = -1;
+        agendarTopo();
+      }, TOPO_VISIVEL);
+    }, pausa);
+  }
+
+  function golpearTopo(i) {
+    if (!topo || !topo.ativo) return;
+    const buraco = buracos[i];
+
+    if (buraco.classList.contains("fora")) {
+      vencerTopo();
+      return;
+    }
+    errarTopo(i);
+  }
+
+  function errarTopo(i) {
+    if (!topo || !topo.ativo) return;
+    const buraco = buracos[i];
+    buraco.classList.add("erro");
+    setTimeout(() => buraco.classList.remove("erro"), 320);
+    jogoFeedback.textContent = "¡Casi! Toca justo al Grinch…";
+    jogoFeedback.className = "jogo-feedback";
+  }
+
+  function vencerTopo() {
+    const dia = topo.dia;
+    const buraco = buracos[topo.atual];
+    topo.ativo = false;
+    if (topo.timer) clearTimeout(topo.timer);
+    jogosFeitos.add(dia);
+
+    buracos.forEach((b) => b.classList.remove("fora"));
+    if (buraco) {
+      buraco.classList.add("fora", "acerto");
+    }
+    toupeiraJogo.classList.add("vencido");
+    toupeiraGolpes.textContent = "1";
+    jogoFeedback.textContent = "🔨 ¡Le diste al Grinch! Foto desbloqueada";
+    jogoFeedback.className = "jogo-feedback ok";
+
+    setTimeout(() => {
+      if (!modal.hidden && modal.dataset.dia === String(dia)) abrir(dia);
+    }, 950);
+  }
+
+  function abrir(dia) {
+    const q = PERGUNTAS[dia];
+    const qDepois = PERGUNTAS_DEPOIS[dia];
+    const temJogo = Boolean(JOGOS[dia]);
+    const faltaQuiz = Boolean(q) && !respondidas.has(dia);
+    const faltaJogo = temJogo && !jogosFeitos.has(dia);
+    const faltaQuizDepois = Boolean(qDepois) && !respondidas.has("depois-" + dia);
+    const bloqueado = faltaQuiz || faltaJogo || faltaQuizDepois;
+
+    titulo.textContent = bloqueado ? `Día ${dia} 🔒` : `Día ${dia}`;
+
+    if (!bloqueado && LEGENDAS[dia]) {
+      legenda.textContent = LEGENDAS[dia];
+      legenda.hidden = false;
+    } else {
+      legenda.textContent = "";
+      legenda.hidden = true;
+    }
+
+    if (bloqueado) {
+      // Primero el enigma y/o el juego: ni foto ni vídeo hasta superarlos.
+      video.pause();
+      video.hidden = true;
+      video.removeAttribute("src");
+      video.load();
+      foto.hidden = true;
+
+      if (faltaQuiz) {
+        esconderJogo();
+        mostrarQuiz(dia, q);
+      } else if (faltaJogo) {
+        esconderQuiz();
+        mostrarJogo(dia);
+      } else {
+        // Pregunta posterior al juego (día 10).
+        esconderJogo();
+        mostrarQuiz(dia, qDepois, true);
+      }
+    } else {
+      esconderQuiz();
+      esconderJogo();
+      if (VIDEOS[dia]) {
+        // Día de vídeo: muestra el reproductor en vez de la foto.
+        foto.hidden = true;
+        video.hidden = false;
+        video.src = `${VIDEOS[dia]}?v=${Date.now()}`;
+        video.currentTime = 0;
+        video.load();
+      } else {
+        // Día de foto: libera el vídeo y muestra la imagen.
+        video.pause();
+        video.hidden = true;
+        video.removeAttribute("src");
+        video.load();
+        foto.hidden = false;
+        foto.alt = `Foto del día ${dia}`;
+        carregarFoto(dia);
+      }
+      marcarVisitado(dia);
+      premiarDia(dia);
+    }
+
+    modal.dataset.dia = String(dia);
+    modal.hidden = false;
+    ajustarTamanho(); // ya visible: mide el tablero y ajusta los símbolos
+    if (musc && musc.ativo) botaoLevantar.focus();
+    else btnFechar.focus();
+
+    render();
+  }
+
+  function mover(delta) {
+    if (modal.hidden) return;
+    const pos = DIAS.indexOf(Number(modal.dataset.dia)) + delta;
+    const destino = DIAS[pos];
+    if (destino === undefined || destino > diasAbertos()) return;
+    abrir(destino);
+  }
+
+  arvore.addEventListener("click", (e) => {
+    const g = e.target.closest(".bola");
+    if (g) {
+      const dia = Number(g.dataset.dia);
+      if (dia > diasAbertos()) return;
+      abrir(dia);
+      return;
+    }
+
+    const p = e.target.closest(".presente");
+    if (p) {
+      abrirDesejo(Number(p.dataset.presente), p);
+      return;
+    }
+
+    if (e.target.closest(".estrela-g")) abrirEstrela();
+  });
+
+  arvore.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+
+    if (e.target.closest(".estrela-g")) {
+      e.preventDefault();
+      abrirEstrela();
+      return;
+    }
+
+    const p = e.target.closest(".presente");
+    if (p) {
+      e.preventDefault();
+      abrirDesejo(Number(p.dataset.presente), p);
+      return;
+    }
+
+    const g = e.target.closest(".bola");
+    if (!g) return;
+    e.preventDefault();
+    const dia = Number(g.dataset.dia);
+    if (dia <= diasAbertos()) abrir(dia);
+  });
+
+  function fechar() {
+    modal.hidden = true;
+    video.pause();
+    esconderQuiz();
+    esconderJogo();
+    respondidas.clear(); // na próxima abertura, a pergunta volta
+    jogosFeitos.clear(); // idem: o labirinto volta a ser jogado
+  }
+
+  btnFechar.addEventListener("click", fechar);
+  btnAnterior.addEventListener("click", () => mover(-1));
+  btnSeguinte.addEventListener("click", () => mover(1));
+  modal.addEventListener("click", (e) => { if (e.target === modal) fechar(); });
+
+  // Botões direcionais do labirinto.
+  document.querySelectorAll(".dpad-btn").forEach((botao) => {
+    botao.addEventListener("click", () => andarLabirinto(botao.dataset.dir));
+  });
+
+  // Botón y escena del mini juego de musculación.
+  botaoLevantar.addEventListener("click", levantarPeso);
+  musculacao.addEventListener("click", (e) => {
+    if (e.target.closest("button")) return; // el botón ya cuenta el levantamiento
+    levantarPeso();
+  });
+
+  // Agujeros del topo (día 20): solo cuenta si se toca la cara.
+  toupeiraJogo.addEventListener("click", (e) => {
+    const buraco = e.target.closest(".buraco");
+    if (!buraco) return;
+    const i = Number(buraco.dataset.buraco);
+    const naCara = Boolean(e.target.closest(".grinch")) || e.detail === 0;
+    if (naCara) golpearTopo(i);
+    else errarTopo(i);
+  });
+
+  // Deslizar o dedo (ou o rato) sobre o labirinto também move a estrela.
+  let toque = null;
+  labirinto.addEventListener("pointerdown", (e) => {
+    toque = { x: e.clientX, y: e.clientY };
+  });
+  labirinto.addEventListener("pointerup", (e) => {
+    if (!toque) return;
+    const dx = e.clientX - toque.x;
+    const dy = e.clientY - toque.y;
+    toque = null;
+    if (Math.hypot(dx, dy) < 16) return;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      andarLabirinto(dx > 0 ? "direita" : "esquerda");
+    } else {
+      andarLabirinto(dy > 0 ? "baixo" : "cima");
+    }
+  });
+  labirinto.addEventListener("pointercancel", () => { toque = null; });
+  window.addEventListener("resize", ajustarTamanho);
+
+  document.addEventListener("keydown", (e) => {
+    if (modal.hidden) return;
+    if (e.key === "Escape") { fechar(); return; }
+
+    // Con la musculación abierta, la barra espaciadora también levanta el peso.
+    if (musc && musc.ativo && e.key === " ") {
+      if (e.target !== botaoLevantar) {
+        e.preventDefault();
+        levantarPeso();
+      }
+      return;
+    }
+
+    // Com o labirinto aberto, as setas movem a estrela em vez de mudar de dia.
+    if (lab && lab.ativo) {
+      const dir = {
+        ArrowUp: "cima", ArrowDown: "baixo", ArrowLeft: "esquerda", ArrowRight: "direita",
+        w: "cima", s: "baixo", a: "esquerda", d: "direita",
+        W: "cima", S: "baixo", A: "esquerda", D: "direita"
+      }[e.key];
+      if (dir) {
+        e.preventDefault();
+        andarLabirinto(dir);
+        return;
+      }
+    }
+
+    if (e.key === "ArrowLeft") mover(-1);
+    if (e.key === "ArrowRight") mover(1);
+  });
+
+  // --- Regalos: pedir un deseo (se envía a Netlify Forms → "deseos") ---
+  let presenteAtual = null;
+
+  function abrirDesejo(indice, presente) {
+    presenteAtual = { indice, presente };
+    const guardado = desejos()[indice];
+
+    deseoNome.value = guardado ? guardado.nome : "";
+    deseoTexto.value = guardado ? guardado.deseo : "";
+    deseoEstado.textContent = "";
+    deseoEstado.className = "deseo-estado";
+    deseoModal.hidden = false;
+
+    setTimeout(() => deseoNome.focus(), 40);
+  }
+
+  function fecharDesejo() {
+    deseoModal.hidden = true;
+    presenteAtual = null;
+  }
+
+  deseoFechar.addEventListener("click", fecharDesejo);
+  deseoModal.addEventListener("click", (e) => {
+    if (e.target === deseoModal) fecharDesejo();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!deseoModal.hidden && e.key === "Escape") fecharDesejo();
+  });
+
+  deseoForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!presenteAtual) return;
+
+    const nome = deseoNome.value.trim();
+    const deseo = deseoTexto.value.trim();
+
+    if (!nome || !deseo) {
+      deseoEstado.textContent = "Escribe tu nombre y tu deseo.";
+      deseoEstado.className = "deseo-estado erro";
+      return;
+    }
+
+    const botao = deseoForm.querySelector('button[type="submit"]');
+    botao.disabled = true;
+    deseoEstado.textContent = "Enviando…";
+    deseoEstado.className = "deseo-estado";
+
+    let enviado = false;
+    try {
+      // Netlify intercepta este POST y guarda el envío en el panel del sitio.
+      const corpo = new URLSearchParams({
+        "form-name": "deseos",
+        nombre: nome,
+        deseo: deseo,
+        "bot-field": ""
+      });
+      const resposta = await fetch("/", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: corpo.toString()
+      });
+      enviado = resposta.ok;
+    } catch (erro) {
+      enviado = false;
+    }
+
+    botao.disabled = false;
+    guardarDesejo(presenteAtual.indice, { nome, deseo, quando: Date.now() });
+    presenteAtual.presente.classList.add("aberto");
+
+    deseoEstado.textContent = enviado
+      ? "¡Deseo guardado en el árbol! 🎄"
+      : "Guardado en este dispositivo (no se pudo enviar).";
+    deseoEstado.className = "deseo-estado " + (enviado ? "ok" : "erro");
+
+    setTimeout(() => {
+      if (!deseoModal.hidden) fecharDesejo();
+      render(); // deja el regalo abierto
+    }, 1500);
+  });
+
+  // --- Estrella: reclamar un regalo (solo el nombre) ---
+  function abrirEstrela() {
+    estrelaForm.hidden = false;
+    estrelaPremio.hidden = true;
+    estrelaNome.value = "";
+    estrelaEstado.textContent = "";
+    estrelaEstado.className = "deseo-estado";
+    estrelaModal.hidden = false;
+    setTimeout(() => estrelaNome.focus(), 40);
+  }
+
+  function fecharEstrela() {
+    estrelaModal.hidden = true;
+  }
+
+  estrelaFechar.addEventListener("click", fecharEstrela);
+  estrelaModal.addEventListener("click", (e) => {
+    if (e.target === estrelaModal) fecharEstrela();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!estrelaModal.hidden && e.key === "Escape") fecharEstrela();
+  });
+
+  estrelaForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const nome = estrelaNome.value.trim();
+    if (!nome) {
+      estrelaEstado.textContent = "Escribe tu nombre.";
+      estrelaEstado.className = "deseo-estado erro";
+      return;
+    }
+
+    const botao = estrelaForm.querySelector('button[type="submit"]');
+    botao.disabled = true;
+    estrelaEstado.textContent = "Enviando…";
+    estrelaEstado.className = "deseo-estado";
+
+    let enviado = false;
+    try {
+      // Formulario "estrella": así en el panel se ve que viene de la estrella.
+      const corpo = new URLSearchParams({
+        "form-name": "estrella",
+        nombre: nome,
+        origen: "estrella",
+        "bot-field": ""
+      });
+      const resposta = await fetch("/", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: corpo.toString()
+      });
+      enviado = resposta.ok;
+    } catch (erro) {
+      enviado = false;
+    }
+
+    botao.disabled = false;
+    estrelaForm.hidden = true;
+    estrelaPremioNome.textContent = nome;
+    estrelaPremio.hidden = false;
+
+    if (enviado) {
+      estrelaEstado.textContent = "";
+      estrelaEstado.className = "deseo-estado";
+    } else {
+      estrelaEstado.textContent = "No se pudo enviar el nombre (revisa la conexión).";
+      estrelaEstado.className = "deseo-estado erro";
+    }
+  });
+
+  // --- Conta, créditos e loja: todos os dados económicos vêm da API ---
+  const API_URL = "/.netlify/functions/api";
+  let sessao = null; // { user, nome }
+  let estadoConta = { credits: 0, purchases: [], awardedDays: [], gameEarned: 0 };
+
+  async function chamarAPI(action, dados = {}, method = "POST") {
+    const options = { method, credentials: "same-origin", headers: {} };
+    let url = API_URL;
+    if (method === "GET") {
+      url += `?action=${encodeURIComponent(action)}`;
+    } else {
+      options.headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify({ action, ...dados });
+    }
+    let resposta;
+    try {
+      resposta = await fetch(url, options);
+    } catch (e) {
+      throw new Error("Não foi possível contactar o servidor. Verifica a ligação à internet.");
+    }
+    let resultado = {};
+    try { resultado = await resposta.json(); } catch (e) { /* resposta sem JSON */ }
+    if (!resposta.ok) throw new Error(resultado.error || "O servidor não conseguiu concluir a operação.");
+    return resultado;
+  }
+
+  function aplicarEstadoServidor(dados) {
+    estadoConta = {
+      credits: Number(dados.credits) || 0,
+      purchases: Array.isArray(dados.purchases) ? dados.purchases : [],
+      awardedDays: Array.isArray(dados.awardedDays) ? dados.awardedDays : [],
+      gameEarned: Number(dados.gameEarned) || 0,
+    };
+    if (dados.user) sessao = { user: dados.user, nome: dados.name || dados.user };
+    renderConta();
+    if (!lojaModal.hidden) renderLoja();
+    arcadeAtualizarLimite();
+  }
+
+  function creditosDe(usuario) {
+    return sessao && sessao.user === usuario ? estadoConta.credits : 0;
+  }
+
+  function formatarCreditos(valor) {
+    const n = Math.round(Number(valor) * 10) / 10;
+    return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ",");
+  }
+
+  function comprasDe(usuario) {
+    return sessao && sessao.user === usuario ? estadoConta.purchases : [];
+  }
+
+  function premiosDe(usuario) {
+    return sessao && sessao.user === usuario ? estadoConta.awardedDays : [];
+  }
+
+  function mostrarAvisoCreditos(quantos) {
+    if (!creditosAviso || !(quantos > 0)) return;
+    creditosAviso.textContent = `+${formatarCreditos(quantos)} créditos ⭐`;
+    creditosAviso.classList.remove("mostrar");
+    void creditosAviso.offsetWidth;
+    creditosAviso.classList.add("mostrar");
+  }
+
+  // O servidor confirma se este dia já foi premiado e credita apenas uma vez.
+  async function premiarDia(dia) {
+    if (!sessao || demo || premiosDe(sessao.user).includes(dia)) return;
+    try {
+      const dados = await chamarAPI("award-day", { day: dia });
+      aplicarEstadoServidor({ ...dados, user: sessao.user, name: sessao.nome });
+      if (dados.awarded) mostrarAvisoCreditos(dados.reward);
+    } catch (erro) {
+      console.error("Falha ao atribuir prémio diário:", erro);
+      if (creditosAviso) {
+        creditosAviso.textContent = erro.message;
+        creditosAviso.classList.add("mostrar");
+      }
+    }
+  }
+
+  function renderConta() {
+    if (sessao) {
+      contaAbrir.hidden = true;
+      contaInfo.hidden = false;
+      contaPessoa.textContent = sessao.nome;
+      contaSaldo.textContent = formatarCreditos(creditosDe(sessao.user));
+    } else {
+      contaAbrir.hidden = false;
+      contaInfo.hidden = true;
+      contaPessoa.textContent = "—";
+      contaSaldo.textContent = "0";
+    }
+  }
+
+  function abrirLogin() {
+    loginErro.hidden = true;
+    loginErro.textContent = "";
+    loginForm.reset();
+    loginModal.hidden = false;
+    setTimeout(() => loginUser.focus(), 40);
+  }
+
+  function fecharLogin() {
+    loginModal.hidden = true;
+  }
+
+  async function entrar(usuario, senha) {
+    const dados = await chamarAPI("login", { user: usuario, password: senha });
+    aplicarEstadoServidor(dados);
+    return true;
+  }
+
+  async function sair() {
+    try { await chamarAPI("logout"); } catch (erro) { console.warn(erro); }
+    sessao = null;
+    estadoConta = { credits: 0, purchases: [], awardedDays: [], gameEarned: 0 };
+    renderConta();
+    if (!lojaModal.hidden) renderLoja();
+  }
+
+  function renderLoja() {
+    const saldo = sessao ? creditosDe(sessao.user) : 0;
+    const comprados = sessao ? comprasDe(sessao.user) : [];
+    lojaCreditos.textContent = formatarCreditos(saldo);
+    lojaItens.innerHTML = "";
+
+    LOJA.forEach((item) => {
+      const comprado = comprados.includes(item.id);
+      const podeComprar = Boolean(sessao) && !comprado && saldo >= item.preco;
+      const li = document.createElement("li");
+      li.className = "loja-item";
+      const emoji = document.createElement("span");
+      emoji.className = item.img ? "loja-img-caixa" : "loja-emoji";
+      emoji.setAttribute("aria-hidden", "true");
+      if (item.img) {
+        const imagem = document.createElement("img");
+        imagem.className = "loja-img";
+        imagem.src = item.img;
+        imagem.alt = "";
+        imagem.loading = "lazy";
+        emoji.style.width = LOJA_IMG_TAM + "px";
+        emoji.style.height = LOJA_IMG_TAM + "px";
+        emoji.style.flex = "0 0 " + LOJA_IMG_TAM + "px";
+        imagem.style.width = "100%";
+        imagem.style.height = "100%";
+        imagem.style.objectFit = "cover";
+        imagem.style.borderRadius = "12px";
+        emoji.appendChild(imagem);
+      } else {
+        emoji.textContent = item.emoji;
+      }
+      const info = document.createElement("span");
+      info.className = "loja-info";
+      const nome = document.createElement("strong");
+      nome.textContent = item.nome;
+      const desc = document.createElement("small");
+      desc.textContent = item.desc;
+      info.append(nome, desc);
+      const preco = document.createElement("span");
+      preco.className = "loja-preco";
+      preco.textContent = `⭐ ${item.preco}`;
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = "loja-comprar";
+      botao.textContent = comprado ? "Comprado" : "Comprar";
+      botao.disabled = !podeComprar;
+      if (!comprado) botao.addEventListener("click", () => comprar(item));
+      li.append(emoji, info, preco, botao);
+      lojaItens.appendChild(li);
+    });
+  }
+
+  async function comprar(item) {
+    if (!sessao) return;
+    lojaEstado.textContent = "A processar compra…";
+    lojaEstado.className = "loja-estado";
+    try {
+      const dados = await chamarAPI("purchase", { id: item.id });
+      aplicarEstadoServidor({ ...dados, user: sessao.user, name: sessao.nome });
+      lojaEstado.textContent = `¡Has comprado ${item.nome}! ${item.emoji}`;
+      lojaEstado.className = "loja-estado ok";
+    } catch (erro) {
+      lojaEstado.textContent = erro.message;
+      lojaEstado.className = "loja-estado erro";
+    }
+  }
+
+  // Recupera a sessão segura (cookie HttpOnly); não há utilizador/saldo no localStorage.
+  (async function restaurarSessao() {
+    try {
+      const dados = await chamarAPI("me", {}, "GET");
+      aplicarEstadoServidor(dados);
+    } catch (erro) {
+      sessao = null;
+      estadoConta = { credits: 0, purchases: [], awardedDays: [], gameEarned: 0 };
+      renderConta();
+    }
+  })();
+
+  contaAbrir.addEventListener("click", abrirLogin);
+  loginFechar.addEventListener("click", fecharLogin);
+  loginModal.addEventListener("click", (e) => {
+    if (e.target === loginModal) fecharLogin();
+  });
+  contaSair.addEventListener("click", sair);
+
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const submit = loginForm.querySelector('[type="submit"]');
+    submit.disabled = true;
+    try {
+      await entrar(loginUser.value, loginPass.value);
+      fecharLogin();
+      loginForm.reset();
+    } catch (erro) {
+      loginErro.hidden = false;
+      loginErro.textContent = erro.message || "Utilizador ou palavra-passe incorretos.";
+      loginPass.value = "";
+      loginPass.focus();
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  lojaAbrir.addEventListener("click", () => {
+    if (!LOJA_ATIVA) return;
+    lojaEstado.textContent = "";
+    lojaEstado.className = "loja-estado";
+    renderLoja();
+    lojaModal.hidden = false;
+  });
+  lojaFechar.addEventListener("click", () => { lojaModal.hidden = true; });
+  lojaModal.addEventListener("click", (e) => {
+    if (e.target === lojaModal) lojaModal.hidden = true;
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!loginModal.hidden) fecharLogin();
+    else if (!lojaModal.hidden) lojaModal.hidden = true;
+  });
+
+  // --- Mini juego arcade: atrapa los regalos ---
+  const JOGO_DURACAO = 45;             // segundos por partida
+  const JOGO_CREDITO_POR_PONTO = 0.1;  // 0,1 crédito por punto
+  const JOGO_LIMITE_DIARIO = 20;       // máximo de créditos por persona y día
+  const STORE_RECORDE = "advent-recorde-v1";
+
+  const arcadeAbrir = document.getElementById("jogo-abrir");
+  const arcadeModal = document.getElementById("jogo-modal");
+  const arcadeFechar = document.getElementById("jogo-fechar");
+  const arcadeArea = document.getElementById("jogo-area");
+  const arcadeCesta = document.getElementById("jogo-cesta");
+  const arcadePontos = document.getElementById("jogo-pontos");
+  const arcadeTempo = document.getElementById("jogo-tempo");
+  const arcadeRecorde = document.getElementById("jogo-recorde");
+  const arcadeLimite = document.getElementById("jogo-limite");
+  const arcadeComecar = document.getElementById("jogo-comecar");
+  const arcadeRepetir = document.getElementById("jogo-repetir");
+  const arcadeFim = document.getElementById("jogo-fim");
+  const arcadeFinalPontos = document.getElementById("jogo-final-pontos");
+  const arcadeGanho = document.getElementById("jogo-ganho");
+  const arcadeAviso = document.getElementById("jogo-aviso");
+
+  // Lo que puede caer: regalos, campanas, estrellas y alguna bomba.
+  const ARCADE_TIPOS = [
+    { emoji: "🎁", pontos: 1,  peso: 55 },
+    { emoji: "🔔", pontos: 2,  peso: 20 },
+    { emoji: "⭐", pontos: 3,  peso: 15 },
+    { emoji: "💣", pontos: -2, peso: 10 }
+  ];
+
+  const arcade = {
+    ativo: false,
+    pontos: 0,
+    restante: JOGO_DURACAO,
+    itens: [],
+    cestaX: 0,
+    largura: 0,
+    altura: 0,
+    ultimoSpawn: 0,
+    ultimoFrame: 0,
+    raf: 0,
+    tempoMostrado: -1,
+    gameId: null
+  };
+
+  function arcadeChave() {
+    return sessao ? sessao.user : "anon";
+  }
+
+  function arcadeRecordeDe() {
+    const todos = lerJSON(STORE_RECORDE, {});
+    const n = Number(todos[arcadeChave()]);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function arcadeGravarRecorde(pontos) {
+    const todos = lerJSON(STORE_RECORDE, {});
+    if (!(todos[arcadeChave()] >= pontos)) {
+      todos[arcadeChave()] = pontos;
+      gravarJSON(STORE_RECORDE, todos);
+    }
+  }
+
+  function arcadeAtualizarRecorde() {
+    arcadeRecorde.textContent = arcadeRecordeDe();
+  }
+
+  // O limite diário é devolvido pelo servidor; nunca é calculado no navegador.
+  function arcadeGanhoHoje() {
+    return sessao ? Number(estadoConta.gameEarned) || 0 : 0;
+  }
+
+
+  function arcadeAtualizarLimite() {
+    if (!arcadeLimite) return;
+    if (!sessao) {
+      arcadeLimite.textContent = `—/${JOGO_LIMITE_DIARIO}`;
+      return;
+    }
+    arcadeLimite.textContent = `${formatarCreditos(arcadeGanhoHoje())}/${JOGO_LIMITE_DIARIO}`;
+  }
+
+  function arcadeCentrarCesta() {
+    arcade.largura = arcadeArea.clientWidth;
+    arcade.altura = arcadeArea.clientHeight;
+    arcade.cestaX = arcade.largura / 2;
+    arcadeCesta.style.left = arcade.cestaX + "px";
+  }
+
+  function arcadeLimparItens() {
+    arcade.itens.forEach((item) => item.el.remove());
+    arcade.itens = [];
+  }
+
+  function arcadeMostrarPonto(texto, x, y, mau) {
+    const span = document.createElement("span");
+    span.className = "arcade-ponto" + (mau ? " mau" : "");
+    span.textContent = texto;
+    span.style.left = x + "px";
+    span.style.top = y + "px";
+    arcadeArea.appendChild(span);
+    setTimeout(() => span.remove(), 750);
+  }
+
+  function arcadeEscolherTipo() {
+    const total = ARCADE_TIPOS.reduce((soma, tipo) => soma + tipo.peso, 0);
+    let sorte = Math.random() * total;
+    for (const tipo of ARCADE_TIPOS) {
+      sorte -= tipo.peso;
+      if (sorte <= 0) return tipo;
+    }
+    return ARCADE_TIPOS[0];
+  }
+
+  function arcadeCriarItem() {
+    const tipo = arcadeEscolherTipo();
+    const el = document.createElement("span");
+    el.className = "arcade-item";
+    el.textContent = tipo.emoji;
+    el.setAttribute("aria-hidden", "true");
+
+    const tamanho = 30;
+    const x = 20 + Math.random() * Math.max(1, arcade.largura - 40);
+    const item = { el, x, y: -tamanho, tipo, tamanho };
+    el.style.transform = `translate(${x - tamanho / 2}px, ${item.y}px)`;
+    arcadeArea.appendChild(el);
+    arcade.itens.push(item);
+  }
+
+  function arcadeAtualizarHud() {
+    arcadePontos.textContent = arcade.pontos;
+    const seg = Math.max(0, Math.ceil(arcade.restante));
+    if (seg !== arcade.tempoMostrado) {
+      arcadeTempo.textContent = seg;
+      arcade.tempoMostrado = seg;
+    }
+  }
+
+  async function arcadeTerminar() {
+    arcade.ativo = false;
+    if (arcade.raf) cancelAnimationFrame(arcade.raf);
+    arcade.raf = 0;
+    arcadeArea.classList.remove("ativo");
+    arcadeLimparItens();
+    arcadeAviso.hidden = true;
+
+    const pontos = arcade.pontos;
+    arcadeFinalPontos.textContent = pontos;
+    arcadeFim.hidden = false;
+    arcadeComecar.hidden = true;
+    arcadeGravarRecorde(pontos);
+    arcadeAtualizarRecorde();
+
+    if (!sessao) {
+      arcadeGanho.textContent = "Entra com a tua conta para guardar os créditos.";
+    } else if (!arcade.gameId) {
+      arcadeGanho.textContent = "Não foi possível validar esta partida. Tenta novamente.";
+    } else {
+      arcadeGanho.textContent = "A validar a partida e os créditos…";
+      try {
+        const dados = await chamarAPI("game-reward", { points: pontos, gameId: arcade.gameId });
+        arcade.gameId = null;
+        aplicarEstadoServidor({ ...dados, user: sessao.user, name: sessao.nome });
+        if (dados.reward > 0) {
+          mostrarAvisoCreditos(dados.reward);
+          arcadeGanho.textContent = `Has ganado ${formatarCreditos(dados.reward)} créditos ⭐` +
+            (dados.gameEarned >= JOGO_LIMITE_DIARIO ? " · límite diario alcanzado" : "");
+        } else if (dados.gameEarned >= JOGO_LIMITE_DIARIO) {
+          arcadeGanho.textContent = `Has alcanzado el límite diario de ${JOGO_LIMITE_DIARIO} créditos. Vuelve mañana.`;
+        } else {
+          arcadeGanho.textContent = "Esta vez no has ganado créditos. ¡Prueba otra vez!";
+        }
+      } catch (erro) {
+        arcade.gameId = null;
+        arcadeGanho.textContent = erro.message;
+      }
+    }
+    arcadeGanho.className = "jogo-ganho";
+    arcadeAtualizarLimite();
+  }
+
+  function arcadeFrame(agora) {
+    if (!arcade.ativo) return;
+    const dt = Math.min(50, agora - arcade.ultimoFrame) / 1000;
+    arcade.ultimoFrame = agora;
+    arcade.restante -= dt;
+
+    if (arcade.restante <= 0) {
+      arcade.restante = 0;
+      arcadeAtualizarHud();
+      arcadeTerminar();
+      return;
+    }
+
+    const progresso = 1 - arcade.restante / JOGO_DURACAO;
+    const velocidade = 95 + progresso * 165; // px por segundo
+    const intervalo = 760 - progresso * 330; // ms entre apariciones
+
+    if (agora - arcade.ultimoSpawn >= intervalo) {
+      arcade.ultimoSpawn = agora;
+      arcadeCriarItem();
+    }
+
+    const cestaTopo = arcade.altura - 8 - 46;
+    const cestaMeia = 35;
+    const restantes = [];
+
+    for (const item of arcade.itens) {
+      item.y += velocidade * dt;
+      item.el.style.transform = `translate(${item.x - item.tamanho / 2}px, ${item.y}px)`;
+
+      const base = item.y + item.tamanho;
+      const dentroX = Math.abs(item.x - arcade.cestaX) <= cestaMeia + item.tamanho * 0.3;
+      const dentroY = base >= cestaTopo && item.y <= cestaTopo + 46;
+
+      if (dentroX && dentroY) {
+        item.el.remove();
+        arcade.pontos = Math.max(0, arcade.pontos + item.tipo.pontos);
+        arcadeMostrarPonto(
+          (item.tipo.pontos > 0 ? "+" : "") + item.tipo.pontos,
+          item.x,
+          cestaTopo - 6,
+          item.tipo.pontos < 0
+        );
+        continue;
+      }
+
+      if (item.y > arcade.altura + 40) {
+        item.el.remove();
+        continue;
+      }
+      restantes.push(item);
+    }
+
+    arcade.itens = restantes;
+    arcadeAtualizarHud();
+    arcade.raf = requestAnimationFrame(arcadeFrame);
+  }
+
+  async function arcadeComecarPartida() {
+    if (arcade.raf) cancelAnimationFrame(arcade.raf);
+    arcade.raf = 0;
+    arcade.gameId = null;
+    if (sessao) {
+      arcadeComecar.disabled = true;
+      arcadeRepetir.disabled = true;
+      try {
+        const inicio = await chamarAPI("game-start");
+        arcade.gameId = inicio.gameId;
+        aplicarEstadoServidor({ ...inicio, user: sessao.user, name: sessao.nome });
+      } catch (erro) {
+        arcadeGanho.textContent = erro.message;
+        arcadeGanho.className = "jogo-ganho erro";
+        arcadeComecar.disabled = false;
+        arcadeRepetir.disabled = false;
+        return;
+      }
+    }
+    arcade.largura = arcadeArea.clientWidth;
+    arcade.altura = arcadeArea.clientHeight;
+    arcade.ativo = true;
+    arcade.pontos = 0;
+    arcade.restante = JOGO_DURACAO;
+    arcade.ultimoSpawn = performance.now();
+    arcade.ultimoFrame = performance.now();
+    arcade.tempoMostrado = -1;
+    arcadeLimparItens();
+    arcadeCentrarCesta();
+    arcadeFim.hidden = true;
+    arcadeComecar.hidden = true;
+    arcadeAviso.hidden = true;
+    arcadeComecar.disabled = false;
+    arcadeRepetir.disabled = false;
+    arcadeArea.classList.add("ativo");
+    arcadeAtualizarHud();
+    arcade.raf = requestAnimationFrame(arcadeFrame);
+  }
+
+  function arcadeParar() {
+    arcade.ativo = false;
+    if (arcade.raf) cancelAnimationFrame(arcade.raf);
+    arcade.raf = 0;
+    arcadeArea.classList.remove("ativo");
+    arcadeLimparItens();
+  }
+
+  function arcadeAbrirJogo() {
+    arcadeParar();
+    arcade.pontos = 0;
+    arcade.restante = JOGO_DURACAO;
+    arcade.tempoMostrado = -1;
+    arcadeAtualizarHud();
+    arcadeFim.hidden = true;
+    arcadeComecar.hidden = false;
+    arcadeAviso.hidden = false;
+    arcadeAtualizarRecorde();
+    arcadeAtualizarLimite();
+    arcadeModal.hidden = false;
+    // Ya visible: medimos el área y colocamos la cesta en el centro.
+    requestAnimationFrame(arcadeCentrarCesta);
+  }
+
+  function arcadeFecharJogo() {
+    arcadeParar();
+    arcadeModal.hidden = true;
+  }
+
+  arcadeAbrir.addEventListener("click", arcadeAbrirJogo);
+  arcadeFechar.addEventListener("click", arcadeFecharJogo);
+  arcadeModal.addEventListener("click", (e) => {
+    if (e.target === arcadeModal) arcadeFecharJogo();
+  });
+  arcadeComecar.addEventListener("click", arcadeComecarPartida);
+  arcadeRepetir.addEventListener("click", arcadeComecarPartida);
+
+  arcadeArea.addEventListener("pointermove", (e) => {
+    if (!arcade.ativo) return;
+    const r = arcadeArea.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    arcade.cestaX = Math.max(35, Math.min(arcade.largura - 35, x));
+    arcadeCesta.style.left = arcade.cestaX + "px";
+  });
+
+  arcadeArea.addEventListener("pointerdown", (e) => {
+    if (!arcade.ativo) return;
+    e.preventDefault();
+    const r = arcadeArea.getBoundingClientRect();
+    arcade.cestaX = Math.max(35, Math.min(arcade.largura - 35, e.clientX - r.left));
+    arcadeCesta.style.left = arcade.cestaX + "px";
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (arcadeModal.hidden) return;
+    if (e.key === "Escape") {
+      arcadeFecharJogo();
+      return;
+    }
+    if (!arcade.ativo) return;
+    const passo = e.shiftKey ? 48 : 26;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      arcade.cestaX = Math.max(35, arcade.cestaX - passo);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      arcade.cestaX = Math.min(arcade.largura - 35, arcade.cestaX + passo);
+    } else {
+      return;
+    }
+    arcadeCesta.style.left = arcade.cestaX + "px";
+  });
+
+  window.addEventListener("resize", () => {
+    if (arcadeModal.hidden) return;
+    arcade.largura = arcadeArea.clientWidth;
+    arcade.altura = arcadeArea.clientHeight;
+    arcade.cestaX = Math.max(35, Math.min(arcade.largura - 35, arcade.cestaX));
+    arcadeCesta.style.left = arcade.cestaX + "px";
+  });
+
+  // API pública de solo lectura: las modificaciones de saldo requieren endpoints autenticados.
+  window.RQ = {
+    utilizador: () => (sessao ? { ...sessao } : null),
+    saldo: () => (sessao ? creditosDe(sessao.user) : 0)
+  };
+
+  // Nieve decorativa en tres capas de profundidad (lejos, medio, cerca).
+  const neve = document.getElementById("snow");
+  const TOTAL_FLAKES = 340;
+  for (let i = 0; i < TOTAL_FLAKES; i++) {
+    const camada = i % 3; // 0 = lejos, 1 = medio, 2 = cerca
+    const floco = document.createElement("span");
+    floco.className = "flake " + (camada === 2 ? "perto" : camada === 1 ? "medio" : "longe");
+    floco.textContent = Math.random() > 0.6 ? "❄" : "•";
+    floco.style.left = (Math.random() * 104 - 2) + "vw";
+    floco.style.fontSize = (camada === 2
+      ? 14 + Math.random() * 18
+      : camada === 1
+        ? 8 + Math.random() * 10
+        : 3 + Math.random() * 6) + "px";
+    floco.style.opacity = (camada === 2
+      ? 0.75 + Math.random() * 0.25
+      : camada === 1
+        ? 0.45 + Math.random() * 0.3
+        : 0.25 + Math.random() * 0.3).toFixed(2);
+    floco.style.animationDuration = (camada === 2
+      ? 9 + Math.random() * 8
+      : camada === 1
+        ? 12 + Math.random() * 10
+        : 18 + Math.random() * 14) + "s";
+    floco.style.animationDelay = (-Math.random() * 30) + "s";
+    floco.style.setProperty("--drift", ((Math.random() - 0.5) * 150).toFixed(0) + "px");
+    neve.appendChild(floco);
+  }
+
+  render();
+})();
+
+
