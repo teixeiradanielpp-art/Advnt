@@ -1667,6 +1667,15 @@ function renderAdministracao(utilizadores) {
     adminUtilizadores.textContent = "Não existem utilizadores.";
     return;
   }
+  async function alterarCreditosAdmin(sinal) {
+  if (!adminUtilizadorSelecionado) return;
+
+  const valor = Number(adminValor.value);
+
+  if (!Number.isFinite(valor) || valor <= 0) {
+    adminEstado.textContent = "Introduz uma quantidade válida.";
+    return;
+  }
  adminEstado.textContent = "A atualizar créditos...";
 
   try {
