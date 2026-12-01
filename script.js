@@ -1647,6 +1647,93 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   })();
 
   contaAbrir.addEventListener("click", abrirLogin);
+  adminAbrir.addEventListener("click", abrirAdministracao);
+adminFechar.addEventListener("click", fecharAdministracao);
+
+adminModal.addEventListener("click", (e) => {
+  if (e.target === adminModal) fecharAdministracao();
+});
+
+function fecharAdministracao() {
+  adminModal.hidden = true;
+}
+  
+et adminUtilizadorSelecionado = null;
+
+function renderAdministracao(utilizadores) {
+  adminUtilizadores.innerHTML = "";
+
+  if (!utilizadores.length) {
+    adminUtilizadores.textContent = "Não existem utilizadores.";
+    return;
+  }
+ adminEstado.textContent = "A atualizar créditos...";
+
+  try {
+    const dados = await chamarAPI("admin-adjust", {
+      user: adminUtilizadorSelecionado,
+      amount: sinal * valor,
+      note: adminNota.value.trim()
+    });
+
+    adminEstado.textContent = "Créditos atualizados com sucesso!";
+    adminSaldo.textContent = formatarCreditos(dados.credits);
+
+    await abrirAdministracao();
+  } catch (erro) {
+    adminEstado.textContent = erro.message;
+  }
+}
+
+adminSomar.addEventListener("click", () => alterarCreditosAdmin(1));
+adminSubtrair.addEventListener("click", () => alterarCreditosAdmin(-1));
+
+adminVoltar.addEventListener("click", () => {
+  adminEditar.hidden = true;
+  adminEstado.textContent = "";
+});
+  
+  utilizadores.forEach((u) => {
+    const linha = document.createElement("div");
+    linha.className = "admin-utilizador";
+
+    const nome = document.createElement("strong");
+    nome.textContent = u.name || u.user;
+
+    const saldo = document.createElement("span");
+    saldo.textContent = `${formatarCreditos(u.credits)} créditos`;
+
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.textContent = "Gerir";
+
+    botao.addEventListener("click", () => {
+      adminUtilizadorSelecionado = u.user;
+      adminNome.textContent = u.name || u.user;
+      adminSaldo.textContent = formatarCreditos(u.credits);
+      adminEditar.hidden = false;
+      adminValor.value = "";
+      adminNota.value = "";
+      renderHistoricoAdmin(u);
+    });
+
+    linha.append(nome, saldo, botao);
+    adminUtilizadores.appendChild(linha);
+  });
+}
+async function abrirAdministracao() {
+  adminModal.hidden = false;
+  adminEstado.textContent = "A carregar utilizadores...";
+  adminEditar.hidden = true;
+
+  try {
+    const dados = await chamarAPI("admin-list", {}, "GET");
+    adminEstado.textContent = "";
+    renderAdministracao(dados.users || []);
+  } catch (erro) {
+    adminEstado.textContent = erro.message;
+  }
+}
   loginFechar.addEventListener("click", fecharLogin);
   loginModal.addEventListener("click", (e) => {
     if (e.target === loginModal) fecharLogin();
