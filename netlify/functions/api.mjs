@@ -7,6 +7,7 @@ function accountStore() {
 }
 
 const COOKIE = "advent_session";
+const ADMIN_USER = "daniel";
 const DAY_CREDITS = 50;
 const DAILY_GAME_LIMIT = 20;
 const GAME_MIN_DURATION_MS = 40000;
@@ -136,7 +137,8 @@ function freshAccount() {
     purchases: [],
     gameDay: "",
     gameEarned: 0,
-    arcadeGame: null
+    arcadeGame: null,
+    adminHistory: []
   };
 }
 
@@ -163,6 +165,8 @@ async function load(user) {
       ? data.awardedDays : [],
     purchases: Array.isArray(data.purchases)
       ? data.purchases : [],
+    adminHistory: Array.isArray(data.adminHistory)
+      ? data.adminHistory : [],
     gameEarned: data.gameDay === madridDate()
       ? Math.max(0, Number(data.gameEarned) || 0)
       : 0
@@ -269,9 +273,94 @@ export default async function handler(request) {
       });
     }
 
+    // ADMINISTRAÇÃO: apenas a conta Daniel pode consultar tudo.
+    if (action === "admin-list" && method === "GET") {
+      if (user !== ADMIN_USER) {
+        return jsonResponse(403, {
+          error: "Não tens autorização para aceder à administração."
+        });
+      }
+
+      const allAccounts = accounts();
+      const users = [];
+
+      for (const [username, details] of Object.entries(allAccounts)) {
+        const data = await load(username);
+
+        users.push({
+          user: username,
+          name: details.name || username,
+          ...publicState(data),
+          adminHistory: data.adminHistory
+        });
+      }
+
+      return jsonResponse(200, { users });
+    }
+
     if (method !== "POST") {
       return jsonResponse(405, {
         error: "Usa POST para esta operação."
+      });
+    }
+
+    // ADMINISTRAÇÃO: adicionar ou retirar créditos.
+    if (action === "admin-adjust") {
+      if (user !== ADMIN_USER) {
+        return jsonResponse(403, {
+          error: "Não tens autorização para alterar créditos."
+        });
+      }
+
+      const target = String(body.user || "")
+        .trim()
+        .toLowerCase();
+
+      const amount = Number(body.amount);
+
+      if (!accounts()[target]) {
+        return jsonResponse(400, {
+          error: "Utilizador não encontrado."
+        });
+      }
+
+      if (!Number.isFinite(amount) ||
+          amount === 0 ||
+          Math.abs(amount) > 10000) {
+        return jsonResponse(400, {
+          error: "Indica um valor válido entre -10000 e 10000, diferente de zero."
+        });
+      }
+
+      const targetData = await load(target);
+      const roundedAmount = Math.round(amount * 10) / 10;
+      const newBalance = Math.round(
+        (targetData.credits + roundedAmount) * 10
+      ) / 10;
+
+      if (newBalance < 0) {
+        return jsonResponse(400, {
+          error: "O saldo não pode ficar negativo."
+        });
+      }
+
+      targetData.credits = newBalance;
+
+      targetData.adminHistory.push({
+        id: randomUUID(),
+        amount: roundedAmount,
+        by: ADMIN_USER,
+        date: new Date().toISOString(),
+        note: String(body.note || "").slice(0, 200)
+      });
+
+      await save(target, targetData);
+
+      return jsonResponse(200, {
+        ok: true,
+        user: target,
+        credits: targetData.credits,
+        adminHistory: targetData.adminHistory
       });
     }
 
