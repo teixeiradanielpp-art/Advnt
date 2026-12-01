@@ -233,6 +233,24 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   const contaPessoa = document.getElementById("conta-pessoa");
   const contaSaldo = document.getElementById("conta-saldo");
   const contaSair = document.getElementById("conta-sair");
+  const adminAbrir = document.getElementById("admin-abrir");
+  const adminModal = document.getElementById("admin-modal");
+  const adminFechar = document.getElementById("admin-fechar");
+  const adminEstado = document.getElementById("admin-estado");
+  const adminUtilizadores = document.getElementById("admin-utilizadores");
+  const adminEditar = document.getElementById("admin-editar");
+  const adminNome = document.getElementById("admin-nome");
+  const adminSaldo = document.getElementById("admin-saldo");
+  const adminValor = document.getElementById("admin-valor");
+  const adminNota = document.getElementById("admin-nota");
+  const adminSomar = document.getElementById("admin-somar");
+  const adminSubtrair = document.getElementById("admin-subtrair");
+  const adminVoltar = document.getElementById("admin-voltar");
+  const adminHistorico = document.getElementById("admin-historico");
+  const adminAbrir = document.getElementById("admin-abrir");
+  const adminModal = document.getElementById("admin-modal");
+  const adminFechar = document.getElementById("admin-fechar");
+  const adminEstado = document.getElementById("admin-estado");
   const lojaAbrir = document.getElementById("loja-abrir");
   const loginModal = document.getElementById("login-modal");
   const loginForm = document.getElementById("login-form");
@@ -1512,6 +1530,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   }
 
   function renderConta() {
+    if (adminAbrir) adminAbrir.hidden = !sessao || sessao.user !== "daniel";
     if (sessao) {
       contaAbrir.hidden = true;
       contaInfo.hidden = false;
@@ -1547,6 +1566,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     try { await chamarAPI("logout"); } catch (erro) { console.warn(erro); }
     sessao = null;
     estadoConta = { credits: 0, purchases: [], awardedDays: [], gameEarned: 0 };
+    if (adminModal) adminModal.hidden = true;
     renderConta();
     if (!lojaModal.hidden) renderLoja();
   }
