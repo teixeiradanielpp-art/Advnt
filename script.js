@@ -1658,7 +1658,7 @@ function fecharAdministracao() {
   adminModal.hidden = true;
 }
   
-et adminUtilizadorSelecionado = null;
+let adminUtilizadorSelecionado = null;
 
 function renderAdministracao(utilizadores) {
   adminUtilizadores.innerHTML = "";
