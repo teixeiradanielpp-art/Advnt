@@ -2,7 +2,10 @@
 import { getStore } from "@netlify/blobs";
 import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 
-const store = getStore("advent-accounts-zero-2026-v1");
+function accountStore() {
+  return getStore("advent-accounts-zero-2026-v1");
+}
+
 const COOKIE = "advent_session";
 const DAY_CREDITS = 50;
 const DAILY_GAME_LIMIT = 20;
@@ -138,6 +141,8 @@ function freshAccount() {
 }
 
 async function load(user) {
+  const store = accountStore();
+
   const data = await store.get(user, {
     type: "json",
     consistency: "strong"
@@ -165,6 +170,7 @@ async function load(user) {
 }
 
 async function save(user, data) {
+  const store = accountStore();
   await store.setJSON(user, data);
 }
 
