@@ -1407,7 +1407,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
         origen: "estrella",
         "bot-field": ""
       });
-      const resposta = await fetch("/.netlify/functions/api", {
+      const resposta = await fetch("/", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: corpo.toString()
