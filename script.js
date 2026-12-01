@@ -247,10 +247,6 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   const adminSubtrair = document.getElementById("admin-subtrair");
   const adminVoltar = document.getElementById("admin-voltar");
   const adminHistorico = document.getElementById("admin-historico");
-  const adminAbrir = document.getElementById("admin-abrir");
-  const adminModal = document.getElementById("admin-modal");
-  const adminFechar = document.getElementById("admin-fechar");
-  const adminEstado = document.getElementById("admin-estado");
   const lojaAbrir = document.getElementById("loja-abrir");
   const loginModal = document.getElementById("login-modal");
   const loginForm = document.getElementById("login-form");
