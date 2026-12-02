@@ -15,7 +15,7 @@
 
   // Interruptor de la tienda: false = no disponible (no se puede comprar nada).
   // Cuando quieras habilitarla, cambia false por true.
-  const LOJA_ATIVA = false;
+  const LOJA_ATIVA = true;
 
   // Tamaño (en píxeles) de las fotos de los artículos de la tienda.
   const LOJA_IMG_TAM = 110;
