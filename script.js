@@ -259,6 +259,10 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   const lojaItens = document.getElementById("loja-itens");
   const lojaCreditos = document.getElementById("loja-creditos");
   const lojaEstado = document.getElementById("loja-estado");
+  const inventarioAbrir = document.getElementById("inventario-abrir");
+  const inventarioFechar = document.getElementById("inventario-fechar");
+  const inventarioConteudo = document.getElementById("inventario-conteudo");
+  const inventarioItens = document.getElementById("inventario-itens");
   const creditosAviso = document.getElementById("creditos-aviso");
 
   const params = new URLSearchParams(window.location.search);
@@ -1567,58 +1571,94 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     if (!lojaModal.hidden) renderLoja();
   }
 
-  function renderLoja() {
-    const saldo = sessao ? creditosDe(sessao.user) : 0;
-    const comprados = sessao ? comprasDe(sessao.user) : [];
-    lojaCreditos.textContent = formatarCreditos(saldo);
-    lojaItens.innerHTML = "";
+function renderLoja() {
+  const saldo = sessao ? creditosDe(sessao.user) : 0;
+  const comprados = sessao ? comprasDe(sessao.user) : [];
+
+  lojaCreditos.textContent = formatarCreditos(saldo);
+  lojaItens.innerHTML = "";
+
+  // Atualizar inventário
+  if (inventarioItens) {
+    inventarioItens.innerHTML = "";
 
     LOJA.forEach((item) => {
-      const comprado = false;
-      const podeComprar = Boolean(sessao) && saldo >= item.preco;
+      const quantidade = comprados.filter(
+        (id) => id === item.id
+      ).length;
+
       const li = document.createElement("li");
-      li.className = "loja-item";
-      const emoji = document.createElement("span");
-      emoji.className = item.img ? "loja-img-caixa" : "loja-emoji";
-      emoji.setAttribute("aria-hidden", "true");
-      if (item.img) {
-        const imagem = document.createElement("img");
-        imagem.className = "loja-img";
-        imagem.src = item.img;
-        imagem.alt = "";
-        imagem.loading = "lazy";
-        emoji.style.width = LOJA_IMG_TAM + "px";
-        emoji.style.height = LOJA_IMG_TAM + "px";
-        emoji.style.flex = "0 0 " + LOJA_IMG_TAM + "px";
-        imagem.style.width = "100%";
-        imagem.style.height = "100%";
-        imagem.style.objectFit = "cover";
-        imagem.style.borderRadius = "12px";
-        emoji.appendChild(imagem);
-      } else {
-        emoji.textContent = item.emoji;
-      }
-      const info = document.createElement("span");
-      info.className = "loja-info";
-      const nome = document.createElement("strong");
-      nome.textContent = item.nome;
-      const desc = document.createElement("small");
-      desc.textContent = item.desc;
-      info.append(nome, desc);
-      const preco = document.createElement("span");
-      preco.className = "loja-preco";
-      preco.textContent = `⭐ ${item.preco}`;
-      const botao = document.createElement("button");
-      botao.type = "button";
-      botao.className = "loja-comprar";
-      botao.textContent = "Comprar";
-      botao.disabled = !podeComprar;
-      botao.addEventListener("click", () => comprar(item));
-      li.append(emoji, info, preco, botao);
-      lojaItens.appendChild(li);
+      li.textContent = `${item.emoji} ${item.nome}: ${quantidade} unidade${quantidade === 1 ? "" : "s"}`;
+      inventarioItens.appendChild(li);
     });
   }
 
+  LOJA.forEach((item) => {
+    const podeComprar = Boolean(sessao) && saldo >= item.preco;
+    const li = document.createElement("li");
+    li.className = "loja-item";
+
+    const emoji = document.createElement("span");
+    emoji.className = item.img ? "loja-img-caixa" : "loja-emoji";
+    emoji.setAttribute("aria-hidden", "true");
+
+    if (item.img) {
+      const imagem = document.createElement("img");
+      imagem.className = "loja-img";
+      imagem.src = item.img;
+      imagem.alt = "";
+      imagem.loading = "lazy";
+      emoji.style.width = LOJA_IMG_TAM + "px";
+      emoji.style.height = LOJA_IMG_TAM + "px";
+      emoji.style.flex = "0 0 " + LOJA_IMG_TAM + "px";
+      imagem.style.width = "100%";
+      imagem.style.height = "100%";
+      imagem.style.objectFit = "cover";
+      imagem.style.borderRadius = "12px";
+      emoji.appendChild(imagem);
+    } else {
+      emoji.textContent = item.emoji;
+    }
+
+    const info = document.createElement("span");
+    info.className = "loja-info";
+
+    const nome = document.createElement("strong");
+    nome.textContent = item.nome;
+
+    const desc = document.createElement("small");
+    desc.textContent = item.desc;
+
+    info.append(nome, desc);
+
+    const preco = document.createElement("span");
+    preco.className = "loja-preco";
+    preco.textContent = `⭐ ${item.preco}`;
+
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "loja-comprar";
+    botao.textContent = "Comprar";
+    botao.disabled = !podeComprar;
+    botao.addEventListener("click", () => comprar(item));
+
+    li.append(emoji, info, preco, botao);
+    lojaItens.appendChild(li);
+  });
+}
+  
+inventarioAbrir.addEventListener("click", () => {
+  renderLoja();
+  inventarioConteudo.hidden = false;
+  lojaItens.hidden = true;
+  inventarioAbrir.hidden = true;
+});
+
+inventarioFechar.addEventListener("click", () => {
+  inventarioConteudo.hidden = true;
+  lojaItens.hidden = false;
+  inventarioAbrir.hidden = false;
+});
   async function comprar(item) {
     if (!sessao) return;
     lojaEstado.textContent = "A processar compra…";
