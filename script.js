@@ -9,8 +9,8 @@
   // Artículos de la tienda (se pueden cambiar o ampliar más adelante).
   const LOJA = [
     { id: "arequipe", nome: "Arequipe", emoji: "🍮", preco: 100, img: "photos/arequipe.png", desc: "Un dulce riquísimo" },
-    { id: "Cupon",   nome: "Cupon", emoji: "📸", preco: 300, img: "photos/cupon.png", desc: "Tendras un cupon especial." },
-    { id: "Deseo",  nome: "Deseooooo",  emoji: "⭐", preco: 700, img: "photos/misterio.png", desc: "Un deseo más en la estrella." }
+    { id: "cupon",   nome: "Cupon", emoji: "📸", preco: 300, img: "photos/cupon.png", desc: "Tendras un cupon especial." },
+    { id: "deseo",  nome: "Deseooooo",  emoji: "⭐", preco: 700, img: "photos/misterio.png", desc: "Un deseo más en la estrella." }
   ];
 
   // Interruptor de la tienda: false = no disponible (no se puede comprar nada).
