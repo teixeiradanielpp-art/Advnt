@@ -16,9 +16,9 @@ const GAME_MAX_POINTS = 225;
 const ALLOWED_DAYS = [1, 5, 10, 15, 20, 24];
 
 const PRODUCTS = {
-  arequipe: { price: 50, name: "Arequipe" },
-  foto: { price: 100, name: "Foto secreta" },
-  deseo: { price: 150, name: "Deseo extra" }
+  arequipe: { price: 100, name: "Arequipe" },
+  cupon: { price: 300, name: "cupon" },
+  deseo: { price: 700, name: "Deseo" }
 };
 
 function accounts() {
@@ -487,12 +487,6 @@ export default async function handler(request) {
       if (!product) {
         return jsonResponse(400, {
           error: "Produto inválido."
-        });
-      }
-
-      if (data.purchases.includes(id)) {
-        return jsonResponse(409, {
-          error: "Este artigo já foi comprado."
         });
       }
 
