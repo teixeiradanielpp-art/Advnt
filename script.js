@@ -1574,8 +1574,8 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     lojaItens.innerHTML = "";
 
     LOJA.forEach((item) => {
-      const comprado = comprados.includes(item.id);
-      const podeComprar = Boolean(sessao) && !comprado && saldo >= item.preco;
+      const comprado = false;
+      const podeComprar = Boolean(sessao) && saldo >= item.preco;
       const li = document.createElement("li");
       li.className = "loja-item";
       const emoji = document.createElement("span");
@@ -1611,9 +1611,9 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
       const botao = document.createElement("button");
       botao.type = "button";
       botao.className = "loja-comprar";
-      botao.textContent = comprado ? "Comprado" : "Comprar";
+      botao.textContent = "Comprar";
       botao.disabled = !podeComprar;
-      if (!comprado) botao.addEventListener("click", () => comprar(item));
+      botao.addEventListener("click", () => comprar(item));
       li.append(emoji, info, preco, botao);
       lojaItens.appendChild(li);
     });
