@@ -235,15 +235,31 @@
   </div>
 
   <!-- Tienda de créditos -->
-  <div id="loja-modal" class="modal" hidden>
-    <div class="modal-conteudo modal-estreito" role="dialog" aria-modal="true" aria-labelledby="loja-titulo">
-      <button id="loja-fechar" class="fechar" aria-label="Cerrar">&times;</button>
-      <h2 id="loja-titulo">🛍️ Tienda</h2>
-      <p class="loja-saldo">Tienes <strong id="loja-creditos">0</strong> créditos</p>
-      <ul id="loja-itens" class="loja-itens"></ul>
-      <p id="loja-estado" class="loja-estado" role="status"></p>
+<div id="loja-modal" class="modal" hidden>
+  <div class="modal-conteudo modal-estreito" role="dialog" aria-modal="true" aria-labelledby="loja-titulo">
+    <button id="loja-fechar" class="fechar" aria-label="Cerrar">&times;</button>
+
+    <h2 id="loja-titulo">🛍️ Tienda</h2>
+
+    <p class="loja-saldo">Tienes <strong id="loja-creditos">0</strong> créditos</p>
+
+    <button id="inventario-abrir" type="button" class="conta-btn">
+      🎒 O Meu Inventário
+    </button>
+
+    <div id="inventario-conteudo" hidden>
+      <h3>🎒 O Meu Inventário</h3>
+      <ul id="inventario-itens"></ul>
+      <button id="inventario-fechar" type="button" class="conta-btn pequeno">
+        Voltar à loja
+      </button>
     </div>
+
+    <ul id="loja-itens" class="loja-itens"></ul>
+
+    <p id="loja-estado" class="loja-estado" role="status"></p>
   </div>
+</div>
 
   <!-- Panel de administración: solo Daniel -->
   <div id="admin-modal" class="modal" hidden>
