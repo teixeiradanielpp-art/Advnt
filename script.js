@@ -211,7 +211,6 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   const risada = document.getElementById("risada");
   const historia = document.getElementById("historia");
   const historiaTexto = document.getElementById("historia-texto");
-  const historiaBtn = document.getElementById("historia-continuar");
   const jogo = document.getElementById("jogo");
   const labirinto = document.getElementById("labirinto");
   const tabuleiro = document.getElementById("tabuleiro");
@@ -609,62 +608,75 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   // Respostas certas apenas nesta sessão (não são guardadas):
   // cada vez que a janela é fechada e reaberta, a pergunta volta.
   const respondidas = new Set();
-  // Historia que se "cuenta" antes de la foto, párrafo a párrafo. Deja {} para desactivarla.
+  // Historia antes de la foto: una pantalla por frase, con tiempo (tocar para saltar).
+  // Cada frase dura MS_BASE + MS_POR_LETRA × letras; la última dura MS_FINAL.
   const HISTORIAS = {
     24: {
       paragrafos: [
-        "Dicen que la Navidad está hecha de luces, de regalos y de mesas llenas. Pero, al final, lo que se queda es otra cosa: las personas que elegimos tener a nuestro lado.",
-        "Los amigos son la familia que uno elige. Aparecen sin avisar, se quedan cuando el mundo aprieta y se ríen con nosotros de las cosas más pequeñas. No piden nada a cambio, y aun así lo dan todo: el tiempo, la atención, el hombro, el chiste justo en el momento justo.",
-        "Un árbol sin nadie alrededor es solo un árbol adornado. Un regalo sin alguien que lo reciba es solo papel bonito. Pero basta una buena compañía para que la noche más fría del año se convierta en la más cálida. El verdadero brillo de la Navidad no está en las luces: está en las personas que nos hacen sentir en casa.",
-        "Por eso, esta Navidad, no olvides decirle a quien quieres que lo quieres. Llama, manda un mensaje, da un abrazo largo. Es el mejor regalo que existe, y no se compra en ninguna tienda.",
+        "Dicen que la Navidad está hecha de luces, de regalos y de mesas llenas.",
+        "Pero, al final, lo que se queda es otra cosa: las personas que elegimos tener a nuestro lado.",
+        "Los amigos son la familia que uno elige.",
+        "Aparecen sin avisar, se quedan cuando el mundo aprieta y se ríen con nosotros de las cosas más pequeñas.",
+        "No piden nada a cambio, y aun así lo dan todo: el tiempo, la atención, el hombro, el chiste justo en el momento justo.",
+        "Un árbol sin nadie alrededor es solo un árbol adornado. Un regalo sin alguien que lo reciba es solo papel bonito.",
+        "Pero basta una buena compañía para que la noche más fría del año se convierta en la más cálida.",
+        "El verdadero brillo de la Navidad no está en las luces: está en las personas que nos hacen sentir en casa.",
+        "Por eso, esta Navidad, no olvides decirle a quien quieres que lo quieres.",
+        "Llama, manda un mensaje, da un abrazo largo. Es el mejor regalo que existe, y no se compra en ninguna tienda.",
         "Feliz Navidad a todos los que hacen que nuestros días valgan la pena."
       ],
       final: "Las quiero mucho ❤️"
     }
   };
+  const HISTORIA_MS_BASE = 1800;
+  const HISTORIA_MS_POR_LETRA = 50;
+  const HISTORIA_MS_FINAL = 3500;
   // Historias vistas en esta sesión (no se guardan): al cerrar, vuelven a contarse.
   const historiasVistas = new Set();
   let risadaTimer = null;
+  let historiaTimer = null;
 
   function esconderHistoria() {
+    if (historiaTimer) clearTimeout(historiaTimer);
+    historiaTimer = null;
     historia.hidden = true;
-    historiaTexto.innerHTML = "";
+    historia.onclick = null;
+    historiaTexto.textContent = "";
   }
 
   function mostrarHistoria(dia) {
     const h = HISTORIAS[dia];
+    const partes = [...h.paragrafos, h.final].filter(Boolean);
     let i = 0;
     historia.hidden = false;
-    historiaTexto.innerHTML = "";
 
-    const acrescentar = (texto, classe) => {
-      const p = document.createElement("p");
-      if (classe) p.className = classe;
-      p.textContent = texto;
-      historiaTexto.appendChild(p);
-      p.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    };
+    const seguinte = () => {
+      if (historiaTimer) clearTimeout(historiaTimer);
+      historiaTimer = null;
 
-    const proximo = () => {
-      if (i < h.paragrafos.length) {
-        acrescentar(h.paragrafos[i++]);
-        if (i === h.paragrafos.length && !h.final) historiaBtn.textContent = "Ver la foto";
+      if (i >= partes.length) {
+        esconderHistoria();
+        historiasVistas.add(dia);
+        abrir(dia);
         return;
       }
-      if (i === h.paragrafos.length && h.final) {
-        i++;
-        acrescentar(h.final, "historia-final");
-        historiaBtn.textContent = "Ver la foto";
-        return;
-      }
-      historiasVistas.add(dia);
-      if (!modal.hidden && modal.dataset.dia === String(dia)) abrir(dia);
+
+      const texto = partes[i];
+      const ultima = i === partes.length - 1;
+      i++;
+
+      historiaTexto.textContent = texto;
+      historiaTexto.classList.toggle("historia-final", ultima);
+      historiaTexto.classList.remove("historia-entra");
+      void historiaTexto.offsetWidth; // reinicia la animación
+      historiaTexto.classList.add("historia-entra");
+
+      const ms = ultima ? HISTORIA_MS_FINAL : HISTORIA_MS_BASE + HISTORIA_MS_POR_LETRA * texto.length;
+      historiaTimer = setTimeout(seguinte, ms);
     };
 
-    historiaBtn.textContent = "Continuar";
-    historiaBtn.onclick = proximo;
-    proximo();
-    historiaBtn.focus();
+    historia.onclick = seguinte;
+    seguinte();
   }
 
   // Día 20: tras acertar, sale una risa enorme durante 3 segundos y luego la foto.
@@ -1371,14 +1383,19 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   }
 
   function abrir(dia) {
+    // Día 24: primero se cuenta la historia; la foto llega al final.
+    if (HISTORIAS[dia] && !historiasVistas.has(dia)) {
+      mostrarHistoria(dia);
+      return;
+    }
+
     const q = PERGUNTAS[dia];
     const qDepois = PERGUNTAS_DEPOIS[dia];
     const temJogo = Boolean(JOGOS[dia]);
     const faltaQuiz = Boolean(q) && !respondidas.has(dia);
     const faltaJogo = temJogo && !jogosFeitos.has(dia);
     const faltaQuizDepois = Boolean(qDepois) && !respondidas.has("depois-" + dia);
-    const faltaHistoria = Boolean(HISTORIAS[dia]) && !historiasVistas.has(dia);
-    const bloqueado = faltaQuiz || faltaJogo || faltaQuizDepois || faltaHistoria;
+    const bloqueado = faltaQuiz || faltaJogo || faltaQuizDepois;
 
     titulo.textContent = bloqueado ? `Día ${dia} 🔒` : `Día ${dia}`;
 
@@ -1404,22 +1421,14 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
       } else if (faltaJogo) {
         esconderQuiz();
         mostrarJogo(dia);
-      } else if (faltaQuizDepois) {
+      } else {
         // Pregunta posterior al juego (día 10).
         esconderJogo();
         mostrarQuiz(dia, qDepois, true);
-      } else {
-        // Historia antes de la foto (día 24).
-        esconderJogo();
-        esconderQuiz();
       }
-
-      if (faltaHistoria && !faltaQuiz && !faltaJogo && !faltaQuizDepois) mostrarHistoria(dia);
-      else esconderHistoria();
     } else {
       esconderQuiz();
       esconderJogo();
-      esconderHistoria();
       if (VIDEOS[dia]) {
         // Día de vídeo: muestra el reproductor en vez de la foto.
         foto.hidden = true;

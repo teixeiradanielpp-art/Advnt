@@ -66,10 +66,6 @@
         <div id="quiz-opcoes" class="quiz-opcoes"></div>
         <p id="quiz-feedback" class="quiz-feedback" aria-live="polite"></p>
       </div>
-      <div id="historia" class="historia" hidden role="group" aria-label="Historia de Navidad">
-        <div id="historia-texto" class="historia-texto" aria-live="polite"></div>
-        <button id="historia-continuar" class="historia-btn" type="button">Continuar</button>
-      </div>
       <div id="jogo" class="jogo" hidden>
         <!-- Día 10: laberinto mágico -->
         <div id="labirinto-bloco" class="jogo-bloco" hidden>
@@ -380,6 +376,12 @@
   <!-- Día 20: risa final antes de la foto -->
   <div id="risada" class="risada" hidden role="alert" aria-live="assertive">
     <p>AHAHAHAHAHAHAHAHAAHAHAHAHAHAAHAHAHAHAAHAH</p>
+  </div>
+
+  <!-- Día 24: historia en varias pantallas, con tiempo, antes de la foto -->
+  <div id="historia" class="historia" hidden role="dialog" aria-modal="true" aria-label="Historia de Navidad">
+    <p id="historia-texto" class="historia-texto" aria-live="polite"></p>
+    <span class="historia-dica" aria-hidden="true">Toca para seguir</span>
   </div>
 
   <script src="script.js?v=57"></script>
