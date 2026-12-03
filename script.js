@@ -90,9 +90,9 @@
   };
 
   // Juegos antes de la foto (además de los enigmas). Deja {} para desactivarlos.
-  const JOGOS = { 1: "romano", 10: "musculacao", 15: "labirinto", 20: "toupeira" };
+  const JOGOS = { 1: "romano", 10: "musculacao", 15: "labirinto", 20: "boneco" };
 
-  // Pregunta que aparece DESPUÉS del mini juego (días 10 y 15).
+  // Pregunta que aparece DESPUÉS del mini juego (días 10, 15 y 20).
   const PERGUNTAS_DEPOIS = {
     10: {
       pergunta: "¿Quién soy yo? 😅❤️",
@@ -117,16 +117,29 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
       opcoes: ["Ruth", "Negra", "Daniel", "Oscar", "Celina"],
       correta: "Celina",
       dica: "No es esa… piensa en quién se esconde detrás de estas palabras."
+    },
+    20: {
+      pergunta: "Dicen que los poetas perdieron la voz, que los pintores soltaron los pinceles y que las estrellas se apagaron de envidia. Todo por culpa de una sola persona, tan hermosa que el mundo no sabe qué hacer con tanta perfección. ¿Quién es ella?",
+      opcoes: ["Ruth", "Negra", "Celina", "Daniel"],
+      correta: "Daniel",
+      desaparecer: true,
+      risada: true
     }
   };
 
   // Día 15: levantamientos necesarios para desbloquear la foto.
   const REPETICOES = 35;
 
-  // Día 20: el topo solo asoma un instante (ms) y tarda un poco en volver a salir.
-  const TOPO_VISIVEL = 300;
-  const TOPO_ESPERA_MIN = 430;
-  const TOPO_ESPERA_MAX = 950;
+  // Día 20: piezas del muñeco de nieve y mensaje al colocarlas.
+  const BONECO_PECAS = {
+    nariz: "¡Nariz de zanahoria! 🥕",
+    botoes: "¡Botones de carbón! 🔘",
+    olhos: "¡Ojos brillantes! 👀",
+    chapeu: "¡Sombrero elegante! 🎩",
+    bufanda: "¡Bufanda calentita! 🧣",
+    bracos: "¡Brazos de ramita! 🌿"
+  };
+  const BONECO_TOTAL = Object.keys(BONECO_PECAS).length;
 
   // Laberinto mágico del día 10 (15×15). "#" = muro de hielo, "S" = salida, "E" = regalo.
   const LABIRINTO = [
@@ -195,6 +208,9 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   const quizPergunta = document.getElementById("quiz-pergunta");
   const quizOpcoes = document.getElementById("quiz-opcoes");
   const quizFeedback = document.getElementById("quiz-feedback");
+  const risada = document.getElementById("risada");
+  const historia = document.getElementById("historia");
+  const btnHistoria = document.getElementById("historia-seguir");
   const jogo = document.getElementById("jogo");
   const labirinto = document.getElementById("labirinto");
   const tabuleiro = document.getElementById("tabuleiro");
@@ -210,11 +226,12 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   const repeticoes = document.getElementById("repeticoes");
   const muscInstrucao = document.getElementById("musc-instrucao");
   const botaoLevantar = document.getElementById("levantar");
-  const toupeiraBloco = document.getElementById("toupeira-bloco");
-  const toupeiraJogo = document.getElementById("toupeira");
-  const toupeiraInstrutcao = document.getElementById("toupeira-instrucao");
-  const toupeiraGolpes = document.getElementById("toupeira-golpes");
-  const buracos = [...document.querySelectorAll("#toupeira .buraco")];
+  const bonecoBloco = document.getElementById("boneco-bloco");
+  const bonecoJogo = document.getElementById("boneco");
+  const bonecoInstrucao = document.getElementById("boneco-instrucao");
+  const bonecoPostas = document.getElementById("boneco-postas");
+  const bonecoPecas = [...document.querySelectorAll("#boneco .boneco-peca")];
+  const bonecoPalco = document.querySelector("#boneco .boneco-palco");
   const deseoModal = document.getElementById("deseo-modal");
   const deseoForm = document.getElementById("deseo-form");
   const deseoNome = document.getElementById("deseo-nome");
@@ -591,6 +608,35 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   // Respostas certas apenas nesta sessão (não são guardadas):
   // cada vez que a janela é fechada e reaberta, a pergunta volta.
   const respondidas = new Set();
+  // Días con una historia antes de la foto (el texto está en el HTML).
+  const HISTORIAS = new Set([24]);
+  const historiasVistas = new Set();
+  let risadaTimer = null;
+
+  function mostrarHistoria(dia) {
+    if (!historia) return;
+    historia.dataset.dia = String(dia);
+    historia.hidden = false;
+    btnHistoria.focus();
+  }
+
+  // Día 20: tras acertar, sale una risa enorme durante 3 segundos y luego la foto.
+  function mostrarRisada(dia) {
+    if (!risada) return;
+    if (risadaTimer) clearTimeout(risadaTimer);
+    risada.hidden = false;
+    risadaTimer = setTimeout(() => {
+      risadaTimer = null;
+      risada.hidden = true;
+      if (!modal.hidden && modal.dataset.dia === String(dia)) abrir(dia);
+    }, 3000);
+  }
+
+  function esconderRisada() {
+    if (risadaTimer) clearTimeout(risadaTimer);
+    risadaTimer = null;
+    if (risada) risada.hidden = true;
+  }
 
   function mostrarQuiz(dia, q, depois = false) {
     quiz.hidden = false;
@@ -704,6 +750,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     quizFeedback.textContent = "";
     quizTexto.hidden = true;
     quizTexto.textContent = "";
+    esconderRisada();
   }
 
   function responder(dia, q, escolha, botao, depois = false) {
@@ -714,14 +761,29 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
       quizFeedback.textContent = "¡Correcto! 🎉";
       quizFeedback.className = "quiz-feedback ok";
       quizOpcoes.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+
+      if (q.risada) {
+        mostrarRisada(dia);
+        return;
+      }
+
       setTimeout(() => {
         if (!modal.hidden && modal.dataset.dia === String(dia)) abrir(dia);
       }, 700);
       return;
     }
 
-    botao.classList.add("errada");
     botao.disabled = true;
+    if (q.desaparecer) {
+      // La opción equivocada desaparece sin decir nada.
+      botao.classList.add("sumindo");
+      setTimeout(() => botao.remove(), 280);
+      quizFeedback.textContent = "";
+      quizFeedback.className = "quiz-feedback";
+      return;
+    }
+
+    botao.classList.add("errada");
     quizFeedback.textContent = q.dica || "No es esa… inténtalo otra vez.";
     quizFeedback.className = "quiz-feedback erro";
     quiz.classList.remove("tremer");
@@ -741,7 +803,8 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
 
   let lab = null; // { dia, x, y, larg, alt, ativo }
   let musc = null; // { dia, contagem, ativo, timer }
-  let topo = null; // { dia, ativo, timer, atual, acertos }
+  let boneco = null; // { dia, ativo, colocadas, selecionada, arrasto }
+  let fantasma = null; // pieza que sigue al dedo/ratón mientras se arrastra
 
   function esconderJogo() {
     jogo.hidden = true;
@@ -762,11 +825,18 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     if (musc && musc.timer) clearTimeout(musc.timer);
     musc = null;
 
-    toupeiraBloco.hidden = true;
-    toupeiraJogo.classList.remove("vencido");
-    buracos.forEach((b) => b.classList.remove("fora", "acerto", "erro"));
-    if (topo && topo.timer) clearTimeout(topo.timer);
-    topo = null;
+    bonecoBloco.hidden = true;
+    bonecoJogo.classList.remove("vencido", "erro");
+    if (boneco && boneco.arrasto) {
+      removerOuvintesArrasto(boneco.arrasto.peca, boneco.arrasto.id);
+    }
+    bonecoPecas.forEach((p) => {
+      p.classList.remove("selecionada", "colocada");
+      p.disabled = false;
+    });
+    document.querySelectorAll("#boneco .boneco-parte").forEach((g) => g.classList.remove("visivel"));
+    limparFantasma();
+    boneco = null;
   }
 
   function posicionarJogador() {
@@ -947,11 +1017,11 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     botaoLevantar.textContent = "¡Levanta! 💪";
   }
 
-  // Elige el mini juego del día (Roma, laberinto, musculación, topo…).
+  // Elige el mini juego del día (Roma, laberinto, musculación, muñeco de nieve…).
   function mostrarJogo(dia) {
     esconderJogo(); // deja limpios los bloques y los temporizadores del juego anterior
     if (JOGOS[dia] === "musculacao") mostrarMusculacao(dia);
-    else if (JOGOS[dia] === "toupeira") mostrarToupeira(dia);
+    else if (JOGOS[dia] === "boneco") mostrarBoneco(dia);
     else if (JOGOS[dia] === "romano") mostrarLabirinto(dia, ROMANO);
     else mostrarLabirinto(dia);
   }
@@ -1005,92 +1075,261 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     }, 1000);
   }
 
-  // --- Día 20: golpea al topo ---
-  function mostrarToupeira(dia) {
+  // --- Día 20: completa el muñeco de nieve ---
+  function mostrarBoneco(dia) {
     jogo.hidden = false;
     labirintoBloco.hidden = true;
     musculacaoBloco.hidden = true;
-    toupeiraBloco.hidden = false;
+    bonecoBloco.hidden = false;
     jogoFeedback.textContent = "";
     jogoFeedback.className = "jogo-feedback";
 
-    topo = { dia, ativo: true, timer: null, atual: -1, acertos: 0 };
-    toupeiraJogo.classList.remove("vencido");
-    buracos.forEach((b) => b.classList.remove("fora", "acerto", "erro"));
-    toupeiraGolpes.textContent = "0";
-    toupeiraInstrutcao.textContent =
-      "Golpea al Grinch cuando asome la cabeza para desbloquear la foto";
-    agendarTopo();
+    boneco = {
+      dia,
+      ativo: true,
+      colocadas: new Set(),
+      selecionada: null,
+      arrasto: null
+    };
+
+    bonecoJogo.classList.remove("vencido", "erro");
+    bonecoPecas.forEach((p) => {
+      p.classList.remove("selecionada", "colocada");
+      p.disabled = false;
+    });
+    document.querySelectorAll("#boneco .boneco-parte").forEach((g) => g.classList.remove("visivel"));
+    bonecoPostas.textContent = "0";
+    bonecoInstrucao.textContent =
+      "Arrastra cada pieza al muñeco de nieve y colócala donde creas que va";
+    baralharBoneco();
   }
 
-  // Espera un poco y saca el topo por un agujero distinto del anterior.
-  function agendarTopo(espera) {
-    if (!topo || !topo.ativo) return;
-    const pausa = espera != null
-      ? espera
-      : TOPO_ESPERA_MIN + Math.random() * (TOPO_ESPERA_MAX - TOPO_ESPERA_MIN);
-
-    topo.timer = setTimeout(() => {
-      if (!topo || !topo.ativo) return;
-
-      let i = Math.floor(Math.random() * buracos.length);
-      if (buracos.length > 1 && i === topo.atual) {
-        i = (i + 1 + Math.floor(Math.random() * (buracos.length - 1))) % buracos.length;
-      }
-      topo.atual = i;
-      buracos[i].classList.add("fora");
-
-      topo.timer = setTimeout(() => {
-        if (!topo || !topo.ativo) return;
-        buracos[i].classList.remove("fora");
-        topo.atual = -1;
-        agendarTopo();
-      }, TOPO_VISIVEL);
-    }, pausa);
-  }
-
-  function golpearTopo(i) {
-    if (!topo || !topo.ativo) return;
-    const buraco = buracos[i];
-
-    if (buraco.classList.contains("fora")) {
-      vencerTopo();
-      return;
+  // Baraja las piezas de la bandeja para que cada partida sea distinta.
+  function baralharBoneco() {
+    const bandeja = document.getElementById("boneco-bandeja");
+    if (!bandeja) return;
+    const pecas = [...bandeja.children];
+    for (let i = pecas.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pecas[i], pecas[j]] = [pecas[j], pecas[i]];
     }
-    errarTopo(i);
+    pecas.forEach((p) => bandeja.appendChild(p));
   }
 
-  function errarTopo(i) {
-    if (!topo || !topo.ativo) return;
-    const buraco = buracos[i];
-    buraco.classList.add("erro");
-    setTimeout(() => buraco.classList.remove("erro"), 320);
-    jogoFeedback.textContent = "¡Casi! Toca justo al Grinch…";
+  function selecionarPecaBoneco(peca) {
+    if (!boneco || !boneco.ativo) return;
+    if (boneco.colocadas.has(peca.dataset.peca) || peca.disabled) return;
+
+    const jaEra = boneco.selecionada === peca;
+    bonecoPecas.forEach((p) => p.classList.remove("selecionada"));
+    boneco.selecionada = jaEra ? null : peca;
+
+    if (boneco.selecionada) {
+      peca.classList.add("selecionada");
+      jogoFeedback.textContent = "Ahora toca el sitio del muñeco donde va…";
+      jogoFeedback.className = "jogo-feedback";
+    } else {
+      jogoFeedback.textContent = "";
+    }
+  }
+
+  // Zonas invisibles del muñeco (coordenadas del viewBox 200×260).
+  // No se muestran al jugador: tiene que adivinar dónde va cada pieza.
+  // Cada pieza se coloca en el sitio cuya referencia queda más cerca del punto
+  // donde se suelta; así el hueco es generoso y no hace falta clavar el píxel.
+  const BONECO_ANCORAS = [
+    ["chapeu", 100, 30],
+    ["olhos", 100, 66],
+    ["nariz", 100, 84],
+    ["bufanda", 100, 118],
+    ["bracos", 28, 112],
+    ["bracos", 172, 112],
+    ["botoes", 100, 202]
+  ];
+
+  function zonaBoneco(x, y) {
+    let melhor = null;
+    let menorDistancia = Infinity;
+    BONECO_ANCORAS.forEach(([id, ax, ay]) => {
+      const d = Math.hypot(x - ax, y - ay);
+      if (d < menorDistancia) {
+        menorDistancia = d;
+        melhor = id;
+      }
+    });
+    return melhor;
+  }
+
+  // Punto de la pantalla → coordenadas del dibujo del muñeco.
+  function posicaoBoneco(clientX, clientY) {
+    const r = bonecoPalco.getBoundingClientRect();
+    return {
+      x: ((clientX - r.left) / r.width) * 200,
+      y: ((clientY - r.top) / r.height) * 260,
+      dentro: clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom
+    };
+  }
+
+  function errarPecaBoneco() {
+    bonecoJogo.classList.remove("erro");
+    void bonecoJogo.offsetWidth;
+    bonecoJogo.classList.add("erro");
+    setTimeout(() => bonecoJogo.classList.remove("erro"), 340);
+    jogoFeedback.textContent = "Esa pieza no va ahí… ¡prueba en otro sitio!";
     jogoFeedback.className = "jogo-feedback";
   }
 
-  function vencerTopo() {
-    const dia = topo.dia;
-    const buraco = buracos[topo.atual];
-    topo.ativo = false;
-    if (topo.timer) clearTimeout(topo.timer);
-    jogosFeitos.add(dia);
+  function colocarPecaBoneco(peca) {
+    if (!boneco || !boneco.ativo) return;
+    const id = peca.dataset.peca;
+    if (boneco.colocadas.has(id)) return;
 
-    buracos.forEach((b) => b.classList.remove("fora"));
-    if (buraco) {
-      buraco.classList.add("fora", "acerto");
-    }
-    toupeiraJogo.classList.add("vencido");
-    toupeiraGolpes.textContent = "1";
-    jogoFeedback.textContent = "🔨 ¡Le diste al Grinch! Foto desbloqueada";
+    boneco.colocadas.add(id);
+    boneco.selecionada = null;
+    bonecoPecas.forEach((p) => p.classList.remove("selecionada"));
+
+    peca.classList.add("colocada");
+    peca.disabled = true;
+
+    const parte = document.getElementById("boneco-" + id);
+    if (parte) parte.classList.add("visivel");
+
+    bonecoPostas.textContent = String(boneco.colocadas.size);
+    jogoFeedback.textContent = BONECO_PECAS[id] || "¡Pieza colocada!";
     jogoFeedback.className = "jogo-feedback ok";
+
+    if (boneco.colocadas.size === BONECO_TOTAL) vencerBoneco();
+  }
+
+  function tentarColocarPeca(peca, clientX, clientY) {
+    if (!boneco || !boneco.ativo) return;
+    const ponto = posicaoBoneco(clientX, clientY);
+    if (!ponto.dentro) {
+      jogoFeedback.textContent = "Arrastra la pieza hasta el muñeco de nieve.";
+      jogoFeedback.className = "jogo-feedback";
+      return;
+    }
+    if (zonaBoneco(ponto.x, ponto.y) !== peca.dataset.peca) {
+      errarPecaBoneco();
+      return;
+    }
+    colocarPecaBoneco(peca);
+  }
+
+  function vencerBoneco() {
+    const dia = boneco.dia;
+    boneco.ativo = false;
+    limparFantasma();
+    bonecoJogo.classList.add("vencido");
+    bonecoInstrucao.textContent = "¡Muñeco de nieve completo! ⛄";
+    jogoFeedback.textContent = "⛄ ¡Muñeco completado!";
+    jogoFeedback.className = "jogo-feedback ok";
+    jogosFeitos.add(dia);
 
     setTimeout(() => {
       if (!modal.hidden && modal.dataset.dia === String(dia)) abrir(dia);
-    }, 950);
+    }, 1000);
+  }
+
+  // --- Arrastrar y soltar las piezas (ratón, dedo y teclado) ---
+  function removerOuvintesArrasto(peca, id) {
+    peca.removeEventListener("pointermove", moverArrastoBoneco);
+    peca.removeEventListener("pointerup", terminarArrastoBoneco);
+    peca.removeEventListener("pointercancel", cancelarArrastoBoneco);
+    try {
+      if (id != null && peca.hasPointerCapture?.(id)) peca.releasePointerCapture(id);
+    } catch {
+      // el puntero ya no está activo (p. ej. al cerrar el juego a mitad de arrastre)
+    }
+  }
+
+  function limparFantasma() {
+    if (fantasma) {
+      fantasma.remove();
+      fantasma = null;
+    }
+    // Red de seguridad: si por algún motivo quedó un fantasma suelto, lo quitamos.
+    document.querySelectorAll(".boneco-fantasma").forEach((el) => el.remove());
+  }
+
+  function iniciarArrastoBoneco(e) {
+    if (!boneco || !boneco.ativo) return;
+    const peca = e.currentTarget;
+    if (peca.disabled || boneco.colocadas.has(peca.dataset.peca)) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+
+    e.preventDefault();
+    if (boneco.arrasto) removerOuvintesArrasto(boneco.arrasto.peca, boneco.arrasto.id);
+    limparFantasma();
+    if (boneco.selecionada) {
+      boneco.selecionada.classList.remove("selecionada");
+      boneco.selecionada = null;
+    }
+    boneco.arrasto = { peca, id: e.pointerId, x0: e.clientX, y0: e.clientY, moveu: false };
+    try { peca.setPointerCapture?.(e.pointerId); } catch { /* puntero sintético */ }
+    peca.addEventListener("pointermove", moverArrastoBoneco);
+    peca.addEventListener("pointerup", terminarArrastoBoneco);
+    peca.addEventListener("pointercancel", cancelarArrastoBoneco);
+  }
+
+  function moverArrastoBoneco(e) {
+    const arrasto = boneco && boneco.arrasto;
+    if (!arrasto || e.pointerId !== arrasto.id) return;
+
+    // Si el botón ya se soltó pero no llegó el pointerup, terminamos aquí.
+    if (e.pointerType === "mouse" && e.buttons === 0 && arrasto.moveu) {
+      terminarArrastoBoneco(e);
+      return;
+    }
+
+    if (!arrasto.moveu) {
+      if (Math.hypot(e.clientX - arrasto.x0, e.clientY - arrasto.y0) < 8) return;
+      arrasto.moveu = true;
+      arrasto.peca.classList.remove("selecionada");
+      fantasma = document.createElement("div");
+      fantasma.className = "boneco-fantasma";
+      fantasma.textContent = arrasto.peca.textContent;
+      document.body.appendChild(fantasma);
+    }
+
+    fantasma.style.left = e.clientX + "px";
+    fantasma.style.top = e.clientY + "px";
+  }
+
+  function terminarArrastoBoneco(e) {
+    const arrasto = boneco && boneco.arrasto;
+    if (!arrasto || e.pointerId !== arrasto.id) return;
+
+    const peca = arrasto.peca;
+    const moveu = arrasto.moveu;
+
+    removerOuvintesArrasto(peca, e.pointerId);
+    boneco.arrasto = null;
+    limparFantasma();
+
+    if (!moveu) {
+      selecionarPecaBoneco(peca);
+      return;
+    }
+
+    tentarColocarPeca(peca, e.clientX, e.clientY);
+  }
+
+  function cancelarArrastoBoneco(e) {
+    const arrasto = boneco && boneco.arrasto;
+    if (!arrasto) return;
+    removerOuvintesArrasto(arrasto.peca, arrasto.id);
+    boneco.arrasto = null;
+    limparFantasma();
   }
 
   function abrir(dia) {
+    // Día 24: primero se cuenta la historia; la foto llega al final.
+    if (HISTORIAS.has(dia) && !historiasVistas.has(dia)) {
+      mostrarHistoria(dia);
+      return;
+    }
+
     const q = PERGUNTAS[dia];
     const qDepois = PERGUNTAS_DEPOIS[dia];
     const temJogo = Boolean(JOGOS[dia]);
@@ -1212,6 +1451,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
 
   function fechar() {
     modal.hidden = true;
+    historia.hidden = true;
     video.pause();
     esconderQuiz();
     esconderJogo();
@@ -1220,6 +1460,14 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   }
 
   btnFechar.addEventListener("click", fechar);
+
+  // Día 24: al final de la historia se muestra la foto.
+  btnHistoria.addEventListener("click", () => {
+    const dia = Number(historia.dataset.dia) || 24;
+    historia.hidden = true;
+    historiasVistas.add(dia);
+    abrir(dia);
+  });
   btnAnterior.addEventListener("click", () => mover(-1));
   btnSeguinte.addEventListener("click", () => mover(1));
   modal.addEventListener("click", (e) => { if (e.target === modal) fechar(); });
@@ -1236,14 +1484,36 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     levantarPeso();
   });
 
-  // Agujeros del topo (día 20): solo cuenta si se toca la cara.
-  toupeiraJogo.addEventListener("click", (e) => {
-    const buraco = e.target.closest(".buraco");
-    if (!buraco) return;
-    const i = Number(buraco.dataset.buraco);
-    const naCara = Boolean(e.target.closest(".grinch")) || e.detail === 0;
-    if (naCara) golpearTopo(i);
-    else errarTopo(i);
+  // Muñeco de nieve (día 20): arrastrar una pieza al muñeco o tocarla y tocar el muñeco.
+  bonecoPecas.forEach((peca) => {
+    peca.addEventListener("pointerdown", iniciarArrastoBoneco);
+    peca.addEventListener("dragstart", (e) => e.preventDefault());
+    // Teclado: el primer Enter/espacio elige la pieza; el segundo la coloca.
+    peca.addEventListener("keydown", (e) => {
+      if (e.repeat || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      if (boneco && boneco.selecionada === peca) colocarPecaBoneco(peca);
+      else selecionarPecaBoneco(peca);
+    });
+  });
+
+  bonecoPalco.addEventListener("click", (e) => {
+    if (!boneco || !boneco.ativo || !boneco.selecionada) return;
+    tentarColocarPeca(boneco.selecionada, e.clientX, e.clientY);
+  });
+
+  // Si el puntero se suelta fuera de la pieza, se cancela el arrastre o se
+  // termina igualmente: así el muñeco fantasma nunca se queda en la pantalla.
+  window.addEventListener("pointerup", (e) => {
+    if (!boneco || !boneco.arrasto) return;
+    terminarArrastoBoneco(e);
+    if (boneco && boneco.arrasto) cancelarArrastoBoneco();
+  });
+  window.addEventListener("pointercancel", (e) => {
+    if (boneco && boneco.arrasto) cancelarArrastoBoneco(e);
+  });
+  window.addEventListener("blur", () => {
+    if (boneco && boneco.arrasto) cancelarArrastoBoneco();
   });
 
   // Deslizar o dedo (ou o rato) sobre o labirinto também move a estrela.
