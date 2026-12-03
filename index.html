@@ -22,7 +22,7 @@
   <meta name="twitter:image" content="https://roquikoques.netlify.app/preview.jpg">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230a2438'/%3E%3Cpath%20d='M32%209L45%2027H38L50%2043H35V53H29V43H14L26%2027H19Z'%20fill='%231d9a63'%20stroke='%23eef9ff'%20stroke-width='2'%20stroke-linejoin='round'/%3E%3Ccircle%20cx='32'%20cy='7'%20r='4'%20fill='%23ffd35c'/%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="styles.css?v=51">
+  <link rel="stylesheet" href="styles.css?v=52">
 </head>
 <body>
   <div class="snow" id="snow" aria-hidden="true"></div>
@@ -65,6 +65,10 @@
         <p id="quiz-pergunta" class="quiz-pergunta"></p>
         <div id="quiz-opcoes" class="quiz-opcoes"></div>
         <p id="quiz-feedback" class="quiz-feedback" aria-live="polite"></p>
+      </div>
+      <div id="historia" class="historia" hidden role="group" aria-label="Historia de Navidad">
+        <div id="historia-texto" class="historia-texto" aria-live="polite"></div>
+        <button id="historia-continuar" class="historia-btn" type="button">Continuar</button>
       </div>
       <div id="jogo" class="jogo" hidden>
         <!-- Día 10: laberinto mágico -->
@@ -378,21 +382,6 @@
     <p>AHAHAHAHAHAHAHAHAAHAHAHAHAHAAHAHAHAHAAHAH</p>
   </div>
 
-  <!-- Día 24: historia de Navidad antes de la foto -->
-  <div id="historia" class="historia" hidden role="dialog" aria-modal="true" aria-labelledby="historia-titulo">
-    <div class="historia-caixa">
-      <h2 id="historia-titulo">Feliz Navidad 🎄</h2>
-      <div class="historia-texto">
-        <p>Dicen que la Navidad está hecha de luces, de regalos y de mesas llenas. Pero, al final, lo que queda es otra cosa: son las personas que elegimos tener a nuestro lado.</p>
-        <p>Los amigos son la familia que uno elige. Aparecen sin avisar, se quedan cuando el mundo aprieta y se ríen con nosotros de las cosas más pequeñas. No piden nada a cambio y, aun así, lo dan todo: el tiempo, la atención, el hombro, el chiste justo en el momento justo.</p>
-        <p>Un árbol sin nadie alrededor es solo un árbol adornado. Un regalo sin alguien que lo reciba es solo papel bonito. Pero basta una buena compañía para que la noche más fría del año se convierta en la más cálida. El verdadero brillo de la Navidad no está en las luces, está en las personas que nos hacen sentir en casa.</p>
-        <p>Por eso, en esta Navidad, no te olvides de decirles a quienes quieres que los quieres. Llama, manda un mensaje, da un abrazo largo. Es el mejor regalo que existe, y no se compra en ninguna tienda.</p>
-        <p>Feliz Navidad a todos los que hacen que nuestros días merezcan la pena.</p>
-      </div>
-      <button id="historia-seguir" class="historia-seguir" type="button">Las quiero mucho ❤️</button>
-    </div>
-  </div>
-
-  <script src="script.js?v=56"></script>
+  <script src="script.js?v=57"></script>
 </body>
 </html>

@@ -1590,72 +1590,38 @@ main { position: relative; z-index: 2; }
   50% { transform: rotate(1deg) scale(1.03); }
 }
 
-/* Día 24: historia de Navidad antes de la foto. */
-.historia {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  place-items: center;
-  padding: 18px;
-  background: rgba(3, 10, 16, .84);
-  backdrop-filter: blur(4px);
-  animation: risada-entra .2s ease;
-}
-
+/* Día 24: historia que se cuenta párrafo a párrafo antes de la foto. */
+.historia { padding: 2px 2px 6px; text-align: center; }
 .historia[hidden] { display: none; }
-
-.historia-caixa {
-  width: min(560px, 100%);
-  max-height: min(84vh, 720px);
-  display: flex;
-  flex-direction: column;
-  padding: 22px 24px 18px;
-  border: 2px solid #ffd35c;
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(255, 211, 92, .16), transparent 70%),
-    linear-gradient(180deg, #143349, #0a1f2f);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, .55);
-  animation: entrar .3s ease;
-}
-
-.historia-caixa h2 {
-  margin: 0 0 10px;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1.3rem, 4vw, 1.7rem);
-  color: #ffd35c;
-  text-align: center;
-}
-
-.historia-texto {
-  overflow-y: auto;
-  margin: 0 0 16px;
-  padding-right: 6px;
-  font-size: .98rem;
+.historia-texto { text-align: left; }
+.historia-texto p {
+  margin: 0 0 14px;
+  font-family: Georgia, serif;
+  font-size: 1.02rem;
   line-height: 1.65;
-  color: #d9ebf5;
-  scrollbar-width: thin;
+  color: #33443a;
+  animation: historia-entra .9s ease both;
 }
-
-.historia-texto p { margin: 0 0 .85em; }
-.historia-texto p:last-child { margin-bottom: 0; }
-
-.historia-seguir {
-  flex: 0 0 auto;
-  padding: 12px 18px;
-  border: 2px solid #ffd35c;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #ffe9a8, #ffd35c);
-  color: #2a1a00;
-  font-family: inherit;
-  font-size: 1rem;
-  font-weight: 800;
+.historia-texto p.historia-final {
+  text-align: center;
+  font-size: 1.5rem;
+  color: #b3202a;
+  margin: 18px 0 6px;
+}
+.historia-btn {
+  margin-top: 8px;
+  padding: 12px 26px;
+  border: 2px solid #1d603f;
+  border-radius: 10px;
+  background: #fff;
+  color: #1d603f;
+  font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
-
-.historia-seguir:hover { filter: brightness(1.05); }
-.historia-seguir:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.historia-btn:hover { background: #e8f4ec; }
+@keyframes historia-entra { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .historia-texto p { animation: none; } }
 
 @media (max-width: 520px) {
   .topo { padding-top: 18px; }
