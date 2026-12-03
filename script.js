@@ -8,14 +8,14 @@
 
   // Artículos de la tienda (se pueden cambiar o ampliar más adelante).
   const LOJA = [
-    { id: "arequipe", nome: "Arequipe", emoji: "🍮", preco: 50, img: "photos/arequipe.png", desc: "Un dulce riquísimo" },
-    { id: "foto",   nome: "Foto secreta", emoji: "📸", preco: 100, desc: "Desbloquea una foto escondida." },
-    { id: "deseo",  nome: "Deseo extra",  emoji: "⭐", preco: 150, desc: "Un deseo más en la estrella." }
+    { id: "arequipe", nome: "Arequipe", emoji: "🍮", preco: 100, img: "photos/arequipe.png", desc: "Un dulce riquísimo" },
+    { id: "cupon",   nome: "Cupon", emoji: "📸", preco: 300, img: "photos/cupon.png", desc: "Tendras un cupon especial." },
+    { id: "deseo",  nome: "Deseooooo",  emoji: "⭐", preco: 700, img: "photos/misterio.png", desc: "Un deseo más en la estrella." }
   ];
 
   // Interruptor de la tienda: false = no disponible (no se puede comprar nada).
   // Cuando quieras habilitarla, cambia false por true.
-  const LOJA_ATIVA = false;
+  const LOJA_ATIVA = true;
 
   // Tamaño (en píxeles) de las fotos de los artículos de la tienda.
   const LOJA_IMG_TAM = 110;
@@ -233,6 +233,20 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   const contaPessoa = document.getElementById("conta-pessoa");
   const contaSaldo = document.getElementById("conta-saldo");
   const contaSair = document.getElementById("conta-sair");
+  const adminAbrir = document.getElementById("admin-abrir");
+  const adminModal = document.getElementById("admin-modal");
+  const adminFechar = document.getElementById("admin-fechar");
+  const adminEstado = document.getElementById("admin-estado");
+  const adminUtilizadores = document.getElementById("admin-utilizadores");
+  const adminEditar = document.getElementById("admin-editar");
+  const adminNome = document.getElementById("admin-nome");
+  const adminSaldo = document.getElementById("admin-saldo");
+  const adminValor = document.getElementById("admin-valor");
+  const adminNota = document.getElementById("admin-nota");
+  const adminSomar = document.getElementById("admin-somar");
+  const adminSubtrair = document.getElementById("admin-subtrair");
+  const adminVoltar = document.getElementById("admin-voltar");
+  const adminHistorico = document.getElementById("admin-historico");
   const lojaAbrir = document.getElementById("loja-abrir");
   const loginModal = document.getElementById("login-modal");
   const loginForm = document.getElementById("login-form");
@@ -245,6 +259,10 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   const lojaItens = document.getElementById("loja-itens");
   const lojaCreditos = document.getElementById("loja-creditos");
   const lojaEstado = document.getElementById("loja-estado");
+  const inventarioAbrir = document.getElementById("inventario-abrir");
+  const inventarioFechar = document.getElementById("inventario-fechar");
+  const inventarioConteudo = document.getElementById("inventario-conteudo");
+  const inventarioItens = document.getElementById("inventario-itens");
   const creditosAviso = document.getElementById("creditos-aviso");
 
   const params = new URLSearchParams(window.location.search);
@@ -1512,6 +1530,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   }
 
   function renderConta() {
+    if (adminAbrir) adminAbrir.hidden = !sessao || sessao.user !== "daniel";
     if (sessao) {
       contaAbrir.hidden = true;
       contaInfo.hidden = false;
@@ -1547,62 +1566,99 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     try { await chamarAPI("logout"); } catch (erro) { console.warn(erro); }
     sessao = null;
     estadoConta = { credits: 0, purchases: [], awardedDays: [], gameEarned: 0 };
+    if (adminModal) adminModal.hidden = true;
     renderConta();
     if (!lojaModal.hidden) renderLoja();
   }
 
-  function renderLoja() {
-    const saldo = sessao ? creditosDe(sessao.user) : 0;
-    const comprados = sessao ? comprasDe(sessao.user) : [];
-    lojaCreditos.textContent = formatarCreditos(saldo);
-    lojaItens.innerHTML = "";
+function renderLoja() {
+  const saldo = sessao ? creditosDe(sessao.user) : 0;
+  const comprados = sessao ? comprasDe(sessao.user) : [];
+
+  lojaCreditos.textContent = formatarCreditos(saldo);
+  lojaItens.innerHTML = "";
+
+  // Atualizar inventário
+  if (inventarioItens) {
+    inventarioItens.innerHTML = "";
 
     LOJA.forEach((item) => {
-      const comprado = comprados.includes(item.id);
-      const podeComprar = Boolean(sessao) && !comprado && saldo >= item.preco;
+      const quantidade = comprados.filter(
+        (id) => id === item.id
+      ).length;
+
       const li = document.createElement("li");
-      li.className = "loja-item";
-      const emoji = document.createElement("span");
-      emoji.className = item.img ? "loja-img-caixa" : "loja-emoji";
-      emoji.setAttribute("aria-hidden", "true");
-      if (item.img) {
-        const imagem = document.createElement("img");
-        imagem.className = "loja-img";
-        imagem.src = item.img;
-        imagem.alt = "";
-        imagem.loading = "lazy";
-        emoji.style.width = LOJA_IMG_TAM + "px";
-        emoji.style.height = LOJA_IMG_TAM + "px";
-        emoji.style.flex = "0 0 " + LOJA_IMG_TAM + "px";
-        imagem.style.width = "100%";
-        imagem.style.height = "100%";
-        imagem.style.objectFit = "cover";
-        imagem.style.borderRadius = "12px";
-        emoji.appendChild(imagem);
-      } else {
-        emoji.textContent = item.emoji;
-      }
-      const info = document.createElement("span");
-      info.className = "loja-info";
-      const nome = document.createElement("strong");
-      nome.textContent = item.nome;
-      const desc = document.createElement("small");
-      desc.textContent = item.desc;
-      info.append(nome, desc);
-      const preco = document.createElement("span");
-      preco.className = "loja-preco";
-      preco.textContent = `⭐ ${item.preco}`;
-      const botao = document.createElement("button");
-      botao.type = "button";
-      botao.className = "loja-comprar";
-      botao.textContent = comprado ? "Comprado" : "Comprar";
-      botao.disabled = !podeComprar;
-      if (!comprado) botao.addEventListener("click", () => comprar(item));
-      li.append(emoji, info, preco, botao);
-      lojaItens.appendChild(li);
+      li.textContent = `${item.emoji} ${item.nome}: ${quantidade} unidade${quantidade === 1 ? "" : "s"}`;
+      inventarioItens.appendChild(li);
     });
   }
 
+  LOJA.forEach((item) => {
+    const podeComprar = Boolean(sessao) && saldo >= item.preco;
+    const li = document.createElement("li");
+    li.className = "loja-item";
+
+    const emoji = document.createElement("span");
+    emoji.className = item.img ? "loja-img-caixa" : "loja-emoji";
+    emoji.setAttribute("aria-hidden", "true");
+
+    if (item.img) {
+      const imagem = document.createElement("img");
+      imagem.className = "loja-img";
+      imagem.src = item.img;
+      imagem.alt = "";
+      imagem.loading = "lazy";
+      emoji.style.width = LOJA_IMG_TAM + "px";
+      emoji.style.height = LOJA_IMG_TAM + "px";
+      emoji.style.flex = "0 0 " + LOJA_IMG_TAM + "px";
+      imagem.style.width = "100%";
+      imagem.style.height = "100%";
+      imagem.style.objectFit = "cover";
+      imagem.style.borderRadius = "12px";
+      emoji.appendChild(imagem);
+    } else {
+      emoji.textContent = item.emoji;
+    }
+
+    const info = document.createElement("span");
+    info.className = "loja-info";
+
+    const nome = document.createElement("strong");
+    nome.textContent = item.nome;
+
+    const desc = document.createElement("small");
+    desc.textContent = item.desc;
+
+    info.append(nome, desc);
+
+    const preco = document.createElement("span");
+    preco.className = "loja-preco";
+    preco.textContent = `⭐ ${item.preco}`;
+
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "loja-comprar";
+    botao.textContent = "Comprar";
+    botao.disabled = !podeComprar;
+    botao.addEventListener("click", () => comprar(item));
+
+    li.append(emoji, info, preco, botao);
+    lojaItens.appendChild(li);
+  });
+}
+  
+inventarioAbrir.addEventListener("click", () => {
+  renderLoja();
+  inventarioConteudo.hidden = false;
+  lojaItens.hidden = true;
+  inventarioAbrir.hidden = true;
+});
+
+inventarioFechar.addEventListener("click", () => {
+  inventarioConteudo.hidden = true;
+  lojaItens.hidden = false;
+  inventarioAbrir.hidden = false;
+});
   async function comprar(item) {
     if (!sessao) return;
     lojaEstado.textContent = "A processar compra…";
@@ -1631,6 +1687,102 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   })();
 
   contaAbrir.addEventListener("click", abrirLogin);
+  adminAbrir.addEventListener("click", abrirAdministracao);
+adminFechar.addEventListener("click", fecharAdministracao);
+
+adminModal.addEventListener("click", (e) => {
+  if (e.target === adminModal) fecharAdministracao();
+});
+
+function fecharAdministracao() {
+  adminModal.hidden = true;
+}
+  
+let adminUtilizadorSelecionado = null;
+
+function renderAdministracao(utilizadores) {
+  adminUtilizadores.innerHTML = "";
+
+  if (!utilizadores.length) {
+    adminUtilizadores.textContent = "Não existem utilizadores.";
+    return;
+  }
+  async function alterarCreditosAdmin(sinal) {
+  if (!adminUtilizadorSelecionado) return;
+
+  const valor = Number(adminValor.value);
+
+  if (!Number.isFinite(valor) || valor <= 0) {
+    adminEstado.textContent = "Introduz uma quantidade válida.";
+    return;
+  }
+ adminEstado.textContent = "A atualizar créditos...";
+
+  try {
+    const dados = await chamarAPI("admin-adjust", {
+      user: adminUtilizadorSelecionado,
+      amount: sinal * valor,
+      note: adminNota.value.trim()
+    });
+
+    adminEstado.textContent = "Créditos atualizados com sucesso!";
+    adminSaldo.textContent = formatarCreditos(dados.credits);
+
+    await abrirAdministracao();
+  } catch (erro) {
+    adminEstado.textContent = erro.message;
+  }
+}
+
+adminSomar.addEventListener("click", () => alterarCreditosAdmin(1));
+adminSubtrair.addEventListener("click", () => alterarCreditosAdmin(-1));
+
+adminVoltar.addEventListener("click", () => {
+  adminEditar.hidden = true;
+  adminEstado.textContent = "";
+});
+  
+  utilizadores.forEach((u) => {
+    const linha = document.createElement("div");
+    linha.className = "admin-utilizador";
+
+    const nome = document.createElement("strong");
+    nome.textContent = u.name || u.user;
+
+    const saldo = document.createElement("span");
+    saldo.textContent = `${formatarCreditos(u.credits)} créditos`;
+
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.textContent = "Gerir";
+
+    botao.addEventListener("click", () => {
+      adminUtilizadorSelecionado = u.user;
+      adminNome.textContent = u.name || u.user;
+      adminSaldo.textContent = formatarCreditos(u.credits);
+      adminEditar.hidden = false;
+      adminValor.value = "";
+      adminNota.value = "";
+      renderHistoricoAdmin(u);
+    });
+
+    linha.append(nome, saldo, botao);
+    adminUtilizadores.appendChild(linha);
+  });
+}
+async function abrirAdministracao() {
+  adminModal.hidden = false;
+  adminEstado.textContent = "A carregar utilizadores...";
+  adminEditar.hidden = true;
+
+  try {
+    const dados = await chamarAPI("admin-list", {}, "GET");
+    adminEstado.textContent = "";
+    renderAdministracao(dados.users || []);
+  } catch (erro) {
+    adminEstado.textContent = erro.message;
+  }
+}
   loginFechar.addEventListener("click", fecharLogin);
   loginModal.addEventListener("click", (e) => {
     if (e.target === loginModal) fecharLogin();
@@ -1722,17 +1874,33 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     return sessao ? sessao.user : "anon";
   }
 
+
+   function arcadeLerRecordes() {
+    try {
+      const dados = JSON.parse(localStorage.getItem(STORE_RECORDE) || "{}");
+      return dados && typeof dados === "object" && !Array.isArray(dados)
+        ? dados
+        : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
   function arcadeRecordeDe() {
-    const todos = lerJSON(STORE_RECORDE, {});
+    const todos = arcadeLerRecordes();
     const n = Number(todos[arcadeChave()]);
     return Number.isFinite(n) ? n : 0;
   }
 
   function arcadeGravarRecorde(pontos) {
-    const todos = lerJSON(STORE_RECORDE, {});
-    if (!(todos[arcadeChave()] >= pontos)) {
+    const todos = arcadeLerRecordes();
+    if (!(Number(todos[arcadeChave()]) >= pontos)) {
       todos[arcadeChave()] = pontos;
-      gravarJSON(STORE_RECORDE, todos);
+      try {
+        localStorage.setItem(STORE_RECORDE, JSON.stringify(todos));
+      } catch (e) {
+        // Não foi possível guardar o recorde.
+      }
     }
   }
 

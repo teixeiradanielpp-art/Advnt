@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es-ES">
 <head>
@@ -80,6 +81,7 @@
         <span class="conta-rotulo">👤 <strong id="conta-pessoa">—</strong></span>
         <span class="conta-creditos" title="Créditos">⭐ <strong id="conta-saldo">0</strong></span>
         <button id="loja-abrir" class="conta-btn pequeno" type="button">🛍️ Tienda</button>
+        <button id="admin-abrir" class="conta-btn pequeno" type="button" hidden>⚙️ Administración</button>
         <button id="conta-sair" class="conta-btn pequeno" type="button">Salir</button>
       </div>
       <span id="creditos-aviso" class="creditos-aviso" aria-live="polite"></span>
@@ -90,11 +92,6 @@
     <div class="cena">
       <svg id="arvore" viewBox="0 0 640 700" role="img" aria-label="Árbol de Navidad con 6 adornos numerados"></svg>
     </div>
-
-    <p class="demo">
-      <a id="link-demo" href="?demo=1">Modo demostración — abrir todos los días ahora</a>
-      <a id="link-real" href="index.html" hidden>Volver al modo real (por día)</a>
-    </p>
   </main>
 
   <div id="modal" class="modal" hidden>
@@ -238,13 +235,74 @@
   </div>
 
   <!-- Tienda de créditos -->
-  <div id="loja-modal" class="modal" hidden>
-    <div class="modal-conteudo modal-estreito" role="dialog" aria-modal="true" aria-labelledby="loja-titulo">
-      <button id="loja-fechar" class="fechar" aria-label="Cerrar">&times;</button>
-      <h2 id="loja-titulo">🛍️ Tienda</h2>
-      <p class="loja-saldo">Tienes <strong id="loja-creditos">0</strong> créditos</p>
-      <ul id="loja-itens" class="loja-itens"></ul>
-      <p id="loja-estado" class="loja-estado" role="status"></p>
+<div id="loja-modal" class="modal" hidden>
+  <div class="modal-conteudo modal-estreito" role="dialog" aria-modal="true" aria-labelledby="loja-titulo">
+    <button id="loja-fechar" class="fechar" aria-label="Cerrar">&times;</button>
+
+    <h2 id="loja-titulo">🛍️ Tienda</h2>
+
+    <p class="loja-saldo">Tienes <strong id="loja-creditos">0</strong> créditos</p>
+
+    <button id="inventario-abrir" type="button" class="conta-btn">
+      🎒 O Meu Inventário
+    </button>
+
+    <div id="inventario-conteudo" hidden>
+      <h3>🎒 O Meu Inventário</h3>
+      <ul id="inventario-itens"></ul>
+      <button id="inventario-fechar" type="button" class="conta-btn pequeno">
+        Voltar à loja
+      </button>
+    </div>
+
+    <ul id="loja-itens" class="loja-itens"></ul>
+
+    <p id="loja-estado" class="loja-estado" role="status"></p>
+  </div>
+</div>
+
+  <!-- Panel de administración: solo Daniel -->
+  <div id="admin-modal" class="modal" hidden>
+    <div class="modal-conteudo" role="dialog" aria-modal="true" aria-labelledby="admin-titulo">
+      <button id="admin-fechar" class="fechar" type="button" aria-label="Cerrar">&times;</button>
+      <h2 id="admin-titulo">⚙️ Administración</h2>
+      <p>Gestión de cuentas y créditos</p>
+      <p id="admin-estado" role="status" aria-live="polite"></p>
+
+      <div id="admin-utilizadores"></div>
+
+      <div id="admin-editar" hidden>
+        <h3 id="admin-nome"></h3>
+        <p>Saldo actual: <strong id="admin-saldo">0</strong> créditos</p>
+
+        <label for="admin-valor">Cantidad de créditos</label>
+        <input
+          id="admin-valor"
+          type="number"
+          min="0.1"
+          max="10000"
+          step="0.1"
+          placeholder="Ej.: 50"
+        >
+
+        <label for="admin-nota">Motivo (opcional)</label>
+        <input
+          id="admin-nota"
+          type="text"
+          maxlength="200"
+          placeholder="Ej.: Regalo de Navidad"
+        >
+
+        <div>
+          <button id="admin-somar" type="button">➕ Añadir créditos</button>
+          <button id="admin-subtrair" type="button">➖ Retirar créditos</button>
+        </div>
+
+        <button id="admin-voltar" type="button">Volver a usuarios</button>
+
+        <h3>Historial de cambios</h3>
+        <div id="admin-historico"></div>
+      </div>
     </div>
   </div>
 
