@@ -22,7 +22,7 @@
   <meta name="twitter:image" content="https://roquikoques.netlify.app/preview.jpg">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230a2438'/%3E%3Cpath%20d='M32%209L45%2027H38L50%2043H35V53H29V43H14L26%2027H19Z'%20fill='%231d9a63'%20stroke='%23eef9ff'%20stroke-width='2'%20stroke-linejoin='round'/%3E%3Ccircle%20cx='32'%20cy='7'%20r='4'%20fill='%23ffd35c'/%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="styles.css?v=54">
+  <link rel="stylesheet" href="styles.css?v=56">
 </head>
 <body>
   <div class="snow" id="snow" aria-hidden="true"></div>
@@ -43,6 +43,7 @@
         <span class="conta-rotulo">👤 <strong id="conta-pessoa">—</strong></span>
         <span class="conta-creditos" title="Créditos">⭐ <strong id="conta-saldo">0</strong></span>
         <button id="loja-abrir" class="conta-btn pequeno" type="button">🛍️ Tienda</button>
+        <button id="inventario-abrir" class="conta-btn pequeno" type="button">🎒 Inventario</button>
         <button id="admin-abrir" class="conta-btn pequeno" type="button" hidden>⚙️ Administración</button>
         <button id="conta-sair" class="conta-btn pequeno" type="button">Salir</button>
       </div>
@@ -194,6 +195,9 @@
       <img id="modal-foto" alt="">
       <video id="modal-video" controls playsinline hidden aria-label="Vídeo del día"></video>
       <p id="modal-legenda" class="legenda"></p>
+      <div class="repetir-linha">
+        <button id="repetir-dia" class="repetir-dia" type="button" hidden>↻ Ver otra vez</button>
+      </div>
       <div class="navegacao">
         <button id="anterior" class="nav">&larr; Anterior</button>
         <button id="seguinte" class="nav">Siguiente &rarr;</button>
@@ -268,23 +272,21 @@
 
     <p class="loja-saldo">Tienes <strong id="loja-creditos">0</strong> créditos</p>
 
-    <button id="inventario-abrir" type="button" class="conta-btn">
-      🎒 O Meu Inventário
-    </button>
-
-    <div id="inventario-conteudo" hidden>
-      <h3>🎒 O Meu Inventário</h3>
-      <ul id="inventario-itens"></ul>
-      <button id="inventario-fechar" type="button" class="conta-btn pequeno">
-        Voltar à loja
-      </button>
-    </div>
-
     <ul id="loja-itens" class="loja-itens"></ul>
 
     <p id="loja-estado" class="loja-estado" role="status"></p>
   </div>
 </div>
+
+  <!-- Inventario: lo que has comprado, con su foto -->
+  <div id="inventario-modal" class="modal" hidden>
+    <div class="modal-conteudo modal-estreito" role="dialog" aria-modal="true" aria-labelledby="inventario-titulo">
+      <button id="inventario-fechar" class="fechar" aria-label="Cerrar">&times;</button>
+      <h2 id="inventario-titulo">🎒 Mi inventario</h2>
+      <ul id="inventario-itens" class="inventario-itens"></ul>
+      <p id="inventario-vazio" class="inventario-vazio" hidden>Todavía no tienes nada. ¡Pásate por la tienda!</p>
+    </div>
+  </div>
 
   <!-- Panel de administración: solo Daniel -->
   <div id="admin-modal" class="modal" hidden>
@@ -384,6 +386,6 @@
     <span class="historia-dica" aria-hidden="true">Toca para seguir</span>
   </div>
 
-  <script src="script.js?v=60"></script>
+  <script src="script.js?v=62"></script>
 </body>
 </html>

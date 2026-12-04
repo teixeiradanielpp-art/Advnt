@@ -661,6 +661,66 @@ main { position: relative; z-index: 2; }
 }
 .loja-comprar:disabled { opacity: .5; cursor: default; }
 
+/* Inventario: tarjetas con la foto de cada artículo y la cantidad. */
+.inventario-itens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 12px;
+}
+.inv-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border: 2px solid #d9cbb0;
+  border-radius: 14px;
+  background: #fffdf7;
+  text-align: center;
+}
+.inv-item.vazio { opacity: .55; }
+.inv-item.vazio .inv-foto img { filter: grayscale(1); }
+.inv-foto {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: 2.2rem;
+}
+.inv-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .16));
+}
+.inv-qtd {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  min-width: 28px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #1d603f;
+  color: #fff;
+  font-size: .8rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .3);
+}
+.inv-item.vazio .inv-qtd { background: #8d9b93; }
+.inv-nome { color: #26322b; font-size: .85rem; }
+.inventario-vazio {
+  margin: 14px 0 0;
+  color: #6b7a6f;
+  font-size: .9rem;
+}
+.inventario-vazio[hidden] { display: none; }
+
 .loja-estado {
   min-height: 1.2em;
   margin: 10px 0 0;
@@ -1542,6 +1602,23 @@ main { position: relative; z-index: 2; }
 }
 
 .nav:hover { background: #26784d; }
+
+/* Botón "Ver otra vez": discreto, centrado sobre la navegación. */
+.repetir-linha { display: flex; justify-content: center; margin: -6px 0 12px; }
+.repetir-linha:has(.repetir-dia[hidden]) { display: none; }
+.repetir-dia {
+  padding: 7px 16px;
+  border: 2px solid #1d603f;
+  border-radius: 999px;
+  background: transparent;
+  color: #1d603f;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.repetir-dia:hover { background: #e8f4ec; }
+.repetir-dia[hidden] { display: none; }
 
 /* Día 20: risa a pantalla completa antes de la foto. */
 .risada {

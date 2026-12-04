@@ -201,6 +201,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   const video = document.getElementById("modal-video");
   const legenda = document.getElementById("modal-legenda");
   const btnFechar = document.getElementById("fechar");
+  const btnRepetir = document.getElementById("repetir-dia");
   const btnAnterior = document.getElementById("anterior");
   const btnSeguinte = document.getElementById("seguinte");
   const quiz = document.getElementById("quiz");
@@ -278,7 +279,8 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   const lojaEstado = document.getElementById("loja-estado");
   const inventarioAbrir = document.getElementById("inventario-abrir");
   const inventarioFechar = document.getElementById("inventario-fechar");
-  const inventarioConteudo = document.getElementById("inventario-conteudo");
+  const inventarioModal = document.getElementById("inventario-modal");
+  const inventarioVazio = document.getElementById("inventario-vazio");
   const inventarioItens = document.getElementById("inventario-itens");
   const creditosAviso = document.getElementById("creditos-aviso");
 
@@ -631,9 +633,32 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     foto.src = fontes[0];
   }
 
-  // Respostas certas apenas nesta sessão (não são guardadas):
-  // cada vez que a janela é fechada e reaberta, a pergunta volta.
-  const respondidas = new Set();
+  // Progreso guardado en este móvil (localStorage): un día completado se abre directo en la foto.
+  // El botón "Ver otra vez" borra el progreso de ese día para poder repetirlo.
+  const STORE_PROGRESSO = "advent-progresso-v1";
+  class SetGuardado extends Set {
+    constructor(nome) {
+      super();
+      this.nome = nome;
+      try {
+        const todos = JSON.parse(localStorage.getItem(STORE_PROGRESSO) || "{}");
+        (Array.isArray(todos[nome]) ? todos[nome] : []).forEach((v) => super.add(v));
+      } catch (e) { /* sin almacenamiento: funciona solo durante la sesión */ }
+    }
+    guardar() {
+      try {
+        const todos = JSON.parse(localStorage.getItem(STORE_PROGRESSO) || "{}");
+        todos[this.nome] = [...this];
+        localStorage.setItem(STORE_PROGRESSO, JSON.stringify(todos));
+      } catch (e) { /* no es grave */ }
+    }
+    add(v) { super.add(v); this.guardar(); return this; }
+    delete(v) { const ok = super.delete(v); this.guardar(); return ok; }
+    clear() { super.clear(); this.guardar(); }
+  }
+
+  // Respuestas correctas, juegos hechos e historias vistas: se recuerdan entre visitas.
+  const respondidas = new SetGuardado("respondidas");
   // Historia antes de la foto: una pantalla por frase, con tiempo (tocar para saltar).
   // Cada frase dura MS_BASE + MS_POR_LETRA × letras; la última dura MS_FINAL.
   const HISTORIAS = {
@@ -658,7 +683,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   const HISTORIA_MS_POR_LETRA = 50;
   const HISTORIA_MS_FINAL = 3500;
   // Historias vistas en esta sesión (no se guardan): al cerrar, vuelven a contarse.
-  const historiasVistas = new Set();
+  const historiasVistas = new SetGuardado("historias");
   let risadaTimer = null;
   let historiaTimer = null;
 
@@ -877,7 +902,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   }
 
   // Juegos completados en esta sesión (no se guardan): al cerrar, se repiten.
-  const jogosFeitos = new Set();
+  const jogosFeitos = new SetGuardado("jogos");
 
   const DIRECOES = {
     cima: [0, -1],
@@ -1453,6 +1478,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     const bloqueado = faltaQuiz || faltaJogo || faltaQuizDepois;
 
     titulo.textContent = bloqueado ? `Día ${dia} 🔒` : `Día ${dia}`;
+    btnRepetir.hidden = bloqueado || !temAlgoParaRepetir(dia);
 
     if (!bloqueado && LEGENDAS[dia]) {
       legenda.textContent = LEGENDAS[dia];
@@ -1575,16 +1601,30 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   function fechar() {
     modal.hidden = true;
     esconderHistoria();
-    historiasVistas.clear(); // en la próxima apertura, la historia se cuenta otra vez
     video.pause();
     esconderQuiz();
     esconderJogo();
-    respondidas.clear(); // na próxima abertura, a pergunta volta
-    jogosFeitos.clear(); // idem: o labirinto volta a ser jogado
+    // El progreso ya no se borra al cerrar: los días completados abren directo en la foto.
+  }
+
+  // Días que tienen algo que repetir (enigma, juego o historia).
+  function temAlgoParaRepetir(dia) {
+    return Boolean(PERGUNTAS[dia] || PERGUNTAS_DEPOIS[dia] || JOGOS[dia] || HISTORIAS[dia]);
+  }
+
+  // "Ver otra vez": borra el progreso del día y vuelve a empezar (los créditos no se repiten).
+  function repetirDia(dia) {
+    respondidas.delete(dia);
+    respondidas.delete("depois-" + dia);
+    jogosFeitos.delete(dia);
+    historiasVistas.delete(dia);
+    fechar();
+    abrir(dia);
   }
 
   btnFechar.addEventListener("click", fechar);
 
+  btnRepetir.addEventListener("click", () => repetirDia(Number(modal.dataset.dia)));
   btnAnterior.addEventListener("click", () => mover(-1));
   btnSeguinte.addEventListener("click", () => mover(1));
   modal.addEventListener("click", (e) => { if (e.target === modal) fechar(); });
@@ -1872,6 +1912,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     if (dados.user) sessao = { user: dados.user, nome: dados.name || dados.user };
     renderConta();
     if (!lojaModal.hidden) renderLoja();
+    if (!inventarioModal.hidden) renderInventario();
     arcadeAtualizarLimite();
   }
 
@@ -1956,7 +1997,50 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     if (adminModal) adminModal.hidden = true;
     renderConta();
     if (!lojaModal.hidden) renderLoja();
+    if (!inventarioModal.hidden) renderInventario();
   }
+
+// Inventario: una tarjeta por artículo, con su foto y la cantidad comprada.
+function renderInventario() {
+  const comprados = sessao ? comprasDe(sessao.user) : [];
+  inventarioItens.innerHTML = "";
+  let total = 0;
+
+  LOJA.forEach((item) => {
+    const quantidade = comprados.filter((id) => id === item.id).length;
+    total += quantidade;
+
+    const li = document.createElement("li");
+    li.className = "inv-item" + (quantidade === 0 ? " vazio" : "");
+
+    const caixa = document.createElement("span");
+    caixa.className = "inv-foto";
+    caixa.setAttribute("aria-hidden", "true");
+    if (item.img) {
+      const imagem = document.createElement("img");
+      imagem.src = item.img;
+      imagem.alt = "";
+      caixa.appendChild(imagem);
+    } else {
+      caixa.textContent = item.emoji;
+    }
+
+    const qtd = document.createElement("span");
+    qtd.className = "inv-qtd";
+    qtd.textContent = "×" + quantidade;
+    caixa.appendChild(qtd);
+
+    const nome = document.createElement("strong");
+    nome.className = "inv-nome";
+    nome.textContent = item.nome;
+
+    li.title = `${item.nome}: ${quantidade} unidad${quantidade === 1 ? "" : "es"}`;
+    li.append(caixa, nome);
+    inventarioItens.appendChild(li);
+  });
+
+  inventarioVazio.hidden = total > 0;
+}
 
 function renderLoja() {
   const saldo = sessao ? creditosDe(sessao.user) : 0;
@@ -1964,21 +2048,6 @@ function renderLoja() {
 
   lojaCreditos.textContent = formatarCreditos(saldo);
   lojaItens.innerHTML = "";
-
-  // Atualizar inventário
-  if (inventarioItens) {
-    inventarioItens.innerHTML = "";
-
-    LOJA.forEach((item) => {
-      const quantidade = comprados.filter(
-        (id) => id === item.id
-      ).length;
-
-      const li = document.createElement("li");
-      li.textContent = `${item.emoji} ${item.nome}: ${quantidade} unidade${quantidade === 1 ? "" : "s"}`;
-      inventarioItens.appendChild(li);
-    });
-  }
 
   LOJA.forEach((item) => {
     const podeComprar = Boolean(sessao) && saldo >= item.preco;
@@ -2035,16 +2104,13 @@ function renderLoja() {
 }
   
 inventarioAbrir.addEventListener("click", () => {
-  renderLoja();
-  inventarioConteudo.hidden = false;
-  lojaItens.hidden = true;
-  inventarioAbrir.hidden = true;
+  renderInventario();
+  inventarioModal.hidden = false;
 });
 
-inventarioFechar.addEventListener("click", () => {
-  inventarioConteudo.hidden = true;
-  lojaItens.hidden = false;
-  inventarioAbrir.hidden = false;
+inventarioFechar.addEventListener("click", () => { inventarioModal.hidden = true; });
+inventarioModal.addEventListener("click", (e) => {
+  if (e.target === inventarioModal) inventarioModal.hidden = true;
 });
   async function comprar(item) {
     if (!sessao) return;
@@ -2210,6 +2276,7 @@ async function abrirAdministracao() {
     if (e.key !== "Escape") return;
     if (!loginModal.hidden) fecharLogin();
     else if (!lojaModal.hidden) lojaModal.hidden = true;
+    else if (!inventarioModal.hidden) inventarioModal.hidden = true;
   });
 
   // --- Mini juego arcade: atrapa los regalos ---
