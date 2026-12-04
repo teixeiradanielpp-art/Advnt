@@ -2701,7 +2701,14 @@ async function abrirAdministracao() {
     neve.appendChild(floco);
   }
 
+  // La estrella fugaz aparece en un sitio distinto del cielo cada vez (mientras está invisible).
+  const cadente = document.querySelector(".estrela-cadente");
+  if (cadente) {
+    cadente.addEventListener("animationiteration", () => {
+      cadente.style.left = (6 + Math.random() * 52).toFixed(0) + "%";
+      cadente.style.top = (2 + Math.random() * 16).toFixed(0) + "%";
+    });
+  }
+
   render();
 })();
-
-
