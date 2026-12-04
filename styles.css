@@ -1679,3 +1679,86 @@ main { position: relative; z-index: 2; }
     margin-top: 10px;
   }
 }
+
+/* Luces del árbol que parpadean, con retraso distinto cada una. */
+.luz { animation: luz-pisca 2.6s ease-in-out infinite; }
+.luz-brilho {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: luz-brilho 2.6s ease-in-out infinite;
+}
+@keyframes luz-pisca {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+@keyframes luz-brilho {
+  0%, 100% { opacity: .15; transform: scale(.8); }
+  50% { opacity: .75; transform: scale(1.35); }
+}
+
+/* Adorno disponible (aún sin abrir): halo dorado que late. Los cerrados, más apagados. */
+.bola .halo {
+  fill: rgba(255, 211, 92, .45);
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: halo-late 1.9s ease-in-out infinite;
+}
+@keyframes halo-late {
+  0%, 100% { opacity: .25; transform: scale(1.05); }
+  50% { opacity: .9; transform: scale(1.65); }
+}
+.bola.bloqueada { opacity: .72; }
+
+/* Foto como polaroid, con revelado (de borrosa a nítida). */
+#modal-foto {
+  box-sizing: border-box;
+  padding: 0;
+  border: 12px solid #fffdf7;
+  border-bottom-width: 30px;
+  border-radius: 4px;
+  background: #fffdf7;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .28);
+  transform: rotate(-1.2deg);
+}
+#modal-foto.revelar { animation: foto-revela 1.3s ease-out both; }
+@keyframes foto-revela {
+  from {
+    opacity: 0;
+    filter: blur(14px) brightness(1.5);
+    transform: rotate(-3deg) scale(.94) translateY(14px);
+  }
+  60% { opacity: 1; }
+  to { filter: none; transform: rotate(-1.2deg); }
+}
+.legenda {
+  font-family: "Segoe Script", "Bradley Hand", "Brush Script MT", "Comic Sans MS", cursive;
+  font-size: 1.12rem;
+}
+
+/* Confeti dorado */
+#confete {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  overflow: hidden;
+  pointer-events: none;
+}
+#confete i {
+  position: absolute;
+  top: -20px;
+  display: block;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confete-cae linear forwards;
+}
+@keyframes confete-cae {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), 105vh) rotate(var(--rot)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luz, .luz-brilho, .bola .halo, #modal-foto.revelar { animation: none; }
+  #confete { display: none; }
+}

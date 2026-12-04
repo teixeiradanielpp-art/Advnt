@@ -462,10 +462,11 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     }
 
     return `
-      <g class="bola${bloqueado ? " bloqueada" : ""}" data-dia="${dia}"
+      <g class="bola${bloqueado ? " bloqueada" : !jaVisto ? " novo" : ""}" data-dia="${dia}"
          role="button" tabindex="${bloqueado ? -1 : 0}" aria-label="${rotulo}">
         <line class="fio-enfeite" x1="${x}" y1="${y - 22}" x2="${x}" y2="${y - 13}"></line>
         <rect class="pino" x="${x - 4}" y="${y - 17}" width="8" height="5" rx="1"></rect>
+        ${!bloqueado && !jaVisto ? `<circle class="halo" cx="${x}" cy="${y}" r="22"></circle>` : ""}
         <circle class="corpo" cx="${x}" cy="${y}" r="22" fill="${cor}"></circle>
         <ellipse class="brilho" cx="${x - 7}" cy="${y - 9}" rx="6" ry="3.5" transform="rotate(-30 ${x - 7} ${y - 9})"></ellipse>
         <text class="numero" x="${x}" y="${y + 6}" text-anchor="middle">${n}</text>
@@ -526,14 +527,16 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
       [282, 222, 320, 252, 358, 218]
     ];
     let luzes = "";
+    let luzN = 0;
     for (const [x0, y0, cx, cy, x1, y1] of grinaldas) {
       luzes += `<path class="fio-luz" d="M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}"></path>`;
       for (let i = 0; i <= 8; i++) {
         const t = i / 8;
         const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t ** 2 * x1;
         const y = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t ** 2 * y1;
-        luzes += `<circle class="luz-brilho" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"></circle>`;
-        luzes += `<circle class="luz" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2"></circle>`;
+        const atraso = ((luzN++ * 0.37) % 2.6).toFixed(2);
+        luzes += `<circle class="luz-brilho" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" style="animation-delay:${atraso}s"></circle>`;
+        luzes += `<circle class="luz" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" style="animation-delay:${atraso}s"></circle>`;
       }
     }
 
@@ -1382,6 +1385,34 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     limparFantasma();
   }
 
+  // Lluvia de confeti dorado al revelar la foto (se desactiva con "reducir movimiento").
+  function confete() {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const antigo = document.getElementById("confete");
+    if (antigo) antigo.remove();
+
+    const caixa = document.createElement("div");
+    caixa.id = "confete";
+    caixa.setAttribute("aria-hidden", "true");
+    const cores = ["#ffd35c", "#ffe9a8", "#e1a12a", "#c0392b", "#1d9a63", "#3b7fb5", "#fff"];
+
+    for (let i = 0; i < 70; i++) {
+      const p = document.createElement("i");
+      p.style.left = (Math.random() * 100).toFixed(1) + "%";
+      p.style.background = cores[i % cores.length];
+      p.style.setProperty("--dx", ((Math.random() - 0.5) * 160).toFixed(0) + "px");
+      p.style.setProperty("--rot", (Math.random() * 720 - 360).toFixed(0) + "deg");
+      p.style.width = (6 + Math.random() * 6).toFixed(0) + "px";
+      p.style.height = (9 + Math.random() * 8).toFixed(0) + "px";
+      p.style.animationDuration = (2.2 + Math.random() * 1.8).toFixed(2) + "s";
+      p.style.animationDelay = (Math.random() * 0.6).toFixed(2) + "s";
+      caixa.appendChild(p);
+    }
+
+    document.body.appendChild(caixa);
+    setTimeout(() => caixa.remove(), 4800);
+  }
+
   function abrir(dia) {
     // Día 24: primero se cuenta la historia; la foto llega al final.
     if (HISTORIAS[dia] && !historiasVistas.has(dia)) {
@@ -1444,8 +1475,12 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
         video.load();
         foto.hidden = false;
         foto.alt = `Foto del día ${dia}`;
+        foto.classList.remove("revelar");
+        void foto.offsetWidth; // reinicia la animación de revelado
+        foto.classList.add("revelar");
         carregarFoto(dia);
       }
+      confete();
       marcarVisitado(dia);
       premiarDia(dia);
     }
