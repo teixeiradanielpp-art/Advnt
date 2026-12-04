@@ -586,21 +586,44 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     `;
   }
 
-  function carregarFoto(dia) {
+  // Versión de las fotos: cámbiala (1 → 2…) SOLO cuando sustituyas una foto por otra con el
+  // mismo nombre. Mientras no cambie, el navegador guarda las fotos en caché y abren al instante.
+  const FOTO_VERSAO = "1";
+
+  // Lista de archivos posibles para un día: primero el nombre real (N.jpeg), luego alternativas.
+  function fontesFoto(dia) {
     // Fotos intercambiadas entre los días 10 y 15.
     const numero = FOTO_DIA[dia] || dia;
     const n = String(numero).padStart(2, "0");
-    const v = Date.now(); // evita que el navegador muestre una foto antigua en caché
-    // Acepta tanto "01.jpg" como "1.jpeg" (el nombre que cada persona use).
-    const fontes = [
-      `photos/${n}.jpg`,
-      `photos/${n}.jpeg`,
-      `photos/${numero}.jpg`,
+    return [
       `photos/${numero}.jpeg`,
+      `photos/${numero}.jpg`,
+      `photos/${n}.jpeg`,
+      `photos/${n}.jpg`,
       `photos/${n}.png`,
       `photos/${n}.svg`
-    ].map((u) => `${u}?v=${v}`);
+    ].map((u) => `${u}?v=${FOTO_VERSAO}`);
+  }
+
+  // Descarga la foto en segundo plano (mientras se juega o se cuenta la historia),
+  // para que aparezca al instante cuando llegue el momento.
+  const fotosPrecargadas = new Set();
+  function precargarFoto(dia) {
+    const numero = FOTO_DIA[dia] || dia;
+    if (VIDEOS[dia] || fotosPrecargadas.has(numero)) return;
+    fotosPrecargadas.add(numero);
+    const img = new Image();
+    img.src = fontesFoto(dia)[0];
+  }
+
+  // Muestra la foto; cuando termina de cargar, ejecuta alCargar (revelado y confeti).
+  function carregarFoto(dia, alCargar) {
+    const fontes = fontesFoto(dia);
     let indice = 0;
+    foto.onload = () => {
+      foto.onload = null;
+      if (alCargar) alCargar();
+    };
     foto.onerror = () => {
       indice++;
       if (indice < fontes.length) foto.src = fontes[indice];
@@ -1416,6 +1439,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   function abrir(dia) {
     // Día 24: primero se cuenta la historia; la foto llega al final.
     if (HISTORIAS[dia] && !historiasVistas.has(dia)) {
+      precargarFoto(dia); // la foto se descarga mientras se cuenta la historia
       mostrarHistoria(dia);
       return;
     }
@@ -1439,6 +1463,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     }
 
     if (bloqueado) {
+      precargarFoto(dia); // se descarga ahora, mientras juegas
       // Primero el enigma y/o el juego: ni foto ni vídeo hasta superarlos.
       video.pause();
       video.hidden = true;
@@ -1476,11 +1501,15 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
         foto.hidden = false;
         foto.alt = `Foto del día ${dia}`;
         foto.classList.remove("revelar");
-        void foto.offsetWidth; // reinicia la animación de revelado
-        foto.classList.add("revelar");
-        carregarFoto(dia);
+        carregarFoto(dia, () => {
+          // Con la foto ya cargada: revelado y confeti (solo si sigue abierto el mismo día).
+          if (modal.hidden || modal.dataset.dia !== String(dia)) return;
+          void foto.offsetWidth; // reinicia la animación de revelado
+          foto.classList.add("revelar");
+          confete();
+        });
       }
-      confete();
+      if (VIDEOS[dia]) confete();
       marcarVisitado(dia);
       premiarDia(dia);
     }
@@ -2225,8 +2254,22 @@ async function abrirAdministracao() {
     ultimoFrame: 0,
     raf: 0,
     tempoMostrado: -1,
+    esquerda: 0,
     gameId: null
   };
+
+  // Coloca la cesta con transform (no provoca layout) y mide el área solo cuando hace falta.
+  function arcadePosicionarCesta() {
+    arcadeCesta.style.transform = `translate3d(${(arcade.cestaX - 35).toFixed(1)}px, 0, 0)`;
+  }
+
+  function arcadeMedirArea() {
+    arcade.esquerda = arcadeArea.getBoundingClientRect().left;
+  }
+
+  function arcadeMoverCesta(clientX) {
+    arcade.cestaX = Math.max(35, Math.min(arcade.largura - 35, clientX - arcade.esquerda));
+  }
 
   function arcadeChave() {
     return sessao ? sessao.user : "anon";
@@ -2285,7 +2328,8 @@ async function abrirAdministracao() {
     arcade.largura = arcadeArea.clientWidth;
     arcade.altura = arcadeArea.clientHeight;
     arcade.cestaX = arcade.largura / 2;
-    arcadeCesta.style.left = arcade.cestaX + "px";
+    arcadeMedirArea();
+    arcadePosicionarCesta();
   }
 
   function arcadeLimparItens() {
@@ -2434,6 +2478,7 @@ async function abrirAdministracao() {
     }
 
     arcade.itens = restantes;
+    arcadePosicionarCesta();
     arcadeAtualizarHud();
     arcade.raf = requestAnimationFrame(arcadeFrame);
   }
@@ -2516,18 +2561,14 @@ async function abrirAdministracao() {
 
   arcadeArea.addEventListener("pointermove", (e) => {
     if (!arcade.ativo) return;
-    const r = arcadeArea.getBoundingClientRect();
-    const x = e.clientX - r.left;
-    arcade.cestaX = Math.max(35, Math.min(arcade.largura - 35, x));
-    arcadeCesta.style.left = arcade.cestaX + "px";
-  });
+    arcadeMoverCesta(e.clientX); // la cesta se dibuja en el siguiente frame
+  }, { passive: true });
 
   arcadeArea.addEventListener("pointerdown", (e) => {
     if (!arcade.ativo) return;
     e.preventDefault();
-    const r = arcadeArea.getBoundingClientRect();
-    arcade.cestaX = Math.max(35, Math.min(arcade.largura - 35, e.clientX - r.left));
-    arcadeCesta.style.left = arcade.cestaX + "px";
+    arcadeMedirArea();
+    arcadeMoverCesta(e.clientX);
   });
 
   document.addEventListener("keydown", (e) => {
@@ -2544,10 +2585,7 @@ async function abrirAdministracao() {
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
       arcade.cestaX = Math.min(arcade.largura - 35, arcade.cestaX + passo);
-    } else {
-      return;
     }
-    arcadeCesta.style.left = arcade.cestaX + "px";
   });
 
   window.addEventListener("resize", () => {
@@ -2555,7 +2593,8 @@ async function abrirAdministracao() {
     arcade.largura = arcadeArea.clientWidth;
     arcade.altura = arcadeArea.clientHeight;
     arcade.cestaX = Math.max(35, Math.min(arcade.largura - 35, arcade.cestaX));
-    arcadeCesta.style.left = arcade.cestaX + "px";
+    arcadeMedirArea();
+    arcadePosicionarCesta();
   });
 
   // API pública de solo lectura: las modificaciones de saldo requieren endpoints autenticados.
@@ -2566,7 +2605,9 @@ async function abrirAdministracao() {
 
   // Nieve decorativa en tres capas de profundidad (lejos, medio, cerca).
   const neve = document.getElementById("snow");
-  const TOTAL_FLAKES = 340;
+  // En el móvil, menos copos: cada uno es un elemento animado y el procesador lo nota.
+  const PEQUENO = window.matchMedia && window.matchMedia("(max-width: 700px), (pointer: coarse)").matches;
+  const TOTAL_FLAKES = PEQUENO ? 110 : 340;
   for (let i = 0; i < TOTAL_FLAKES; i++) {
     const camada = i % 3; // 0 = lejos, 1 = medio, 2 = cerca
     const floco = document.createElement("span");

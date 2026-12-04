@@ -384,7 +384,7 @@ main { position: relative; z-index: 2; }
 }
 
 /* Três profundidades: longe = pequena e desfocada, perto = grande e luminosa. */
-.flake.longe { filter: blur(.5px); }
+.flake.longe { opacity: .5; }
 .flake.medio { color: #f2faff; }
 .flake.perto {
   color: #fbfeff;
@@ -727,13 +727,11 @@ main { position: relative; z-index: 2; }
   line-height: 1;
   will-change: transform;
   pointer-events: none;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .4));
 }
 
 .jogo-cesta {
   position: absolute;
   bottom: 8px;
-  left: 50%;
   z-index: 3;
   width: 70px;
   height: 46px;
@@ -741,8 +739,9 @@ main { position: relative; z-index: 2; }
   place-items: center;
   font-size: 38px;
   line-height: 1;
-  transform: translateX(-50%);
-  will-change: left;
+  left: 0;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45));
 }
 
@@ -1762,3 +1761,9 @@ main { position: relative; z-index: 2; }
   .luz, .luz-brilho, .bola .halo, #modal-foto.revelar { animation: none; }
   #confete { display: none; }
 }
+
+/* Rendimiento: con una ventana abierta la nieve y las luces no se ven (el fondo es casi opaco),
+   así que se pausan: el juego y las fotos van mucho más fluidos en el móvil. */
+body:has(.modal:not([hidden])) #snow { display: none; }
+body:has(.modal:not([hidden])) :is(.luz, .luz-brilho, .halo, .estrela) { animation-play-state: paused; }
+.modal:has(.jogo-arcade) { backdrop-filter: none; }
