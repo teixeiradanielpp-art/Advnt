@@ -188,6 +188,56 @@ function publicState(data) {
   };
 }
 
+
+// ---- Fotos das casas (Supabase Storage) ----
+const CASAS = 4;
+const CASA_MAX_BYTES = 2 * 1024 * 1024;
+
+function supa() {
+  const base = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const key = process.env.SUPABASE_SERVICE_KEY || "";
+  const bucket = process.env.SUPABASE_BUCKET || "recuerdos";
+  if (!base || !key) throw new Error("Supabase não configurado");
+  return { base, key, bucket };
+}
+
+function supaHeaders(key, extra = {}) {
+  return { apikey: key, Authorization: `Bearer ${key}`, ...extra };
+}
+
+function casaPath(casa, user) {
+  return `casa-${casa}/${user}.jpg`;
+}
+
+function casaId(value) {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 && n < CASAS ? n : -1;
+}
+
+async function casaList(casa) {
+  const { base, key, bucket } = supa();
+  const res = await fetch(`${base}/storage/v1/object/list/${bucket}`, {
+    method: "POST",
+    headers: supaHeaders(key, { "Content-Type": "application/json" }),
+    body: JSON.stringify({ prefix: `casa-${casa}`, limit: 100, sortBy: { column: "created_at", order: "asc" } })
+  });
+  if (!res.ok) throw new Error("list " + res.status);
+  const items = await res.json();
+  const all = accounts();
+  return items
+    .filter(i => /\.jpg$/.test(i.name || ""))
+    .map(i => {
+      const user = i.name.replace(/\.jpg$/, "");
+      const stamp = encodeURIComponent(i.updated_at || i.created_at || "");
+      return {
+        user,
+        name: (all[user] && all[user].name) || user,
+        url: `${base}/storage/v1/object/public/${bucket}/${casaPath(casa, user)}?v=${stamp}`
+      };
+    })
+    .filter(i => all[i.user]);
+}
+
 export default async function handler(request) {
   const url = new URL(request.url);
   const method = request.method.toUpperCase();
@@ -508,6 +558,49 @@ export default async function handler(request) {
         purchased: id,
         message: `Compraste: ${product.name}`
       });
+    }
+
+    if (action === "casa-list" && method === "GET") {
+      const casa = casaId(url.searchParams.get("casa"));
+      if (casa < 0) return jsonResponse(400, { error: "Casa inválida." });
+      return jsonResponse(200, { casa, fotos: await casaList(casa), eu: user });
+    }
+
+    if (action === "casa-upload" && method === "POST") {
+      const casa = casaId(body.casa);
+      if (casa < 0) return jsonResponse(400, { error: "Casa inválida." });
+      const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image || ""));
+      if (!match) return jsonResponse(400, { error: "Imagem inválida." });
+      const bytes = Buffer.from(match[1], "base64");
+      if (bytes.length < 500 || bytes.length > CASA_MAX_BYTES ||
+          bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+        return jsonResponse(400, { error: "A foto é inválida ou demasiado grande." });
+      }
+      const { base, key, bucket } = supa();
+      const res = await fetch(`${base}/storage/v1/object/${bucket}/${casaPath(casa, user)}`, {
+        method: "POST",
+        headers: supaHeaders(key, { "Content-Type": "image/jpeg", "x-upsert": "true", "Cache-Control": "max-age=3600" }),
+        body: bytes
+      });
+      if (!res.ok) {
+        console.error("Supabase upload", res.status, await res.text());
+        return jsonResponse(502, { error: "Não foi possível guardar a foto." });
+      }
+      return jsonResponse(200, { casa, fotos: await casaList(casa), eu: user });
+    }
+
+    if (action === "casa-delete" && method === "POST") {
+      const casa = casaId(body.casa);
+      if (casa < 0) return jsonResponse(400, { error: "Casa inválida." });
+      const { base, key, bucket } = supa();
+      const res = await fetch(`${base}/storage/v1/object/${bucket}/${casaPath(casa, user)}`, {
+        method: "DELETE",
+        headers: supaHeaders(key)
+      });
+      if (!res.ok && res.status !== 404) {
+        return jsonResponse(502, { error: "Não foi possível apagar a foto." });
+      }
+      return jsonResponse(200, { casa, fotos: await casaList(casa), eu: user });
     }
 
     return jsonResponse(404, {

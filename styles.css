@@ -200,7 +200,7 @@ main { position: relative; z-index: 2; }
     radial-gradient(ellipse 26% 10% at 78% 102%, rgba(236, 248, 255, .8) 0%, transparent 72%),
     linear-gradient(0deg, rgba(228, 244, 255, .30) 0%, rgba(228, 244, 255, .10) 14%, transparent 28%),
     radial-gradient(circle at 85% 12%,
-      #fffdf2 0 20px, rgba(255, 249, 214, .5) 21px, rgba(255, 241, 181, .14) 40px, transparent 58px),
+      #fffdf2 0 29px, rgba(255, 249, 214, .5) 30px, rgba(255, 241, 181, .14) 56px, transparent 80px),
     radial-gradient(2px 2px at 8% 12%, #fff 50%, transparent 52%),
     radial-gradient(1.5px 1.5px at 17% 26%, #e8f6ff 50%, transparent 52%),
     radial-gradient(2.4px 2.4px at 26% 9%, #fff 50%, transparent 52%),
@@ -1857,9 +1857,9 @@ body:has(.modal:not([hidden])) :is(.luz, .luz-brilho, .halo, .estrela) { animati
 }
 .treno-ceu {
   position: absolute;
-  top: 5%;
+  top: 4%;
   left: 0;
-  width: clamp(58px, 15vw, 86px);
+  width: clamp(82px, 22vw, 122px);
   height: auto;
   opacity: 0;
   filter: drop-shadow(0 0 5px rgba(255, 233, 160, .55));
@@ -1909,3 +1909,314 @@ body:has(.modal:not([hidden])) :is(.treno-ceu, .estrela-cadente) { animation-pla
 @media (prefers-reduced-motion: reduce) {
   .ceu-extra { display: none; }
 }
+
+/* Luces navideñas: rojas y verdes, con el brillo del mismo color. */
+.fio-luz { stroke: #134d34; opacity: .95; }
+.luz.r { fill: #ff5a4a; stroke: #ffc2b9; }
+.luz.g { fill: #43e08a; stroke: #c2ffd9; }
+.luz-brilho.r { fill: #ff5a4a; }
+.luz-brilho.g { fill: #43e08a; }
+
+/* Aldea de fondo: colinas nevadas, casitas de jengibre con ventanas encendidas. */
+.colina { fill: #e8f4fb; opacity: .96; }
+.janela { fill: #ffd980; animation: janela-pisca 3.6s ease-in-out infinite; }
+.janela-brilho {
+  fill: rgba(255, 217, 128, .38);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: janela-pisca 3.6s ease-in-out infinite;
+}
+@keyframes janela-pisca {
+  0%, 100% { opacity: .78; }
+  50% { opacity: 1; }
+}
+body:has(.modal:not([hidden])) :is(.janela, .janela-brilho) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .janela, .janela-brilho { animation: none; }
+}
+
+/* Día (de 8:00 a 17:30 en el reloj de quien mira): cielo azul, sol y nubes.
+   De noche se queda como siempre: cielo oscuro, luna y estrellas. */
+.cena.dia {
+  background:
+    radial-gradient(ellipse 68% 27% at 50% 102%,
+      #fbfeff 0%, #eaf6ff 36%, rgba(198, 227, 246, .6) 60%, transparent 80%),
+    radial-gradient(ellipse 30% 12% at 24% 101%, rgba(240, 250, 255, .85) 0%, transparent 72%),
+    radial-gradient(ellipse 26% 10% at 78% 102%, rgba(236, 248, 255, .8) 0%, transparent 72%),
+    radial-gradient(circle at 85% 12%,
+      #fffbe3 0 29px, rgba(255, 238, 150, .85) 30px, rgba(255, 226, 120, .32) 58px, transparent 90px),
+    radial-gradient(ellipse 15% 4.2% at 20% 15%, rgba(255, 255, 255, .95), transparent 72%),
+    radial-gradient(ellipse 11% 3.2% at 29% 18%, rgba(255, 255, 255, .85), transparent 72%),
+    radial-gradient(ellipse 13% 3.6% at 56% 25%, rgba(255, 255, 255, .8), transparent 72%),
+    radial-gradient(ellipse 12% 3.4% at 8% 33%, rgba(255, 255, 255, .8), transparent 72%),
+    radial-gradient(ellipse 14% 3.6% at 90% 34%, rgba(255, 255, 255, .8), transparent 72%),
+    linear-gradient(180deg, #4fa9e6 0%, #86c8f0 42%, #bfe3f8 74%, #e3f3fc 100%);
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, .45),
+    inset 0 0 70px rgba(255, 255, 255, .18),
+    inset 0 0 0 1px rgba(255, 255, 255, .25);
+}
+.cena.dia .estrela-cadente { display: none; }
+.cena.dia .halo { opacity: .35; }
+.cena.dia .luz-brilho { opacity: .45; }
+.cena.dia .janela-brilho { fill: rgba(255, 217, 128, .2); }
+.cena.dia .colina { fill: #f6fbff; }
+
+/* Todo lo que se dibuja dentro de la escena (colinas, casitas…) se corta en el borde redondeado. */
+.cena { overflow: hidden; }
+
+/* Tronco visible bajo el árbol, con vetas y nieve en la base. */
+.tronco-listas { fill: none; stroke: #5e3a1c; stroke-width: 2; stroke-linecap: round; opacity: .55; }
+.neve-tronco { fill: #f4fbff; opacity: .95; }
+
+/* ===== Rediseño UI: cristal helado, neón esmeralda/oro, toque tecnológico ===== */
+:root {
+  --ui-font: "Exo 2", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --neon-g: #3de6a0;
+  --neon-o: #ffd35c;
+  --neon-r: #ff5a6a;
+  --ui-grad-g: linear-gradient(135deg, #0f6b49 0%, #1fa56d 55%, #2fd18c 100%);
+  --ui-grad-o: linear-gradient(135deg, #ffe08a 0%, #ffc43d 55%, #f0a21c 100%);
+  --ui-grad-r: linear-gradient(135deg, #8d1224 0%, #d3263d 100%);
+}
+
+button, input, .modal-conteudo, .topo { font-family: var(--ui-font); }
+
+/* Cabecera */
+.topo h1 {
+  font-family: var(--ui-font);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #fff6d0, #ffd35c 45%, #7ef0c0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(255, 211, 92, .35));
+}
+
+.estado {
+  letter-spacing: .04em;
+  text-shadow: 0 0 10px rgba(61, 230, 160, .35);
+}
+
+.contagem .unidade {
+  border: 1px solid rgba(126, 240, 192, .45);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 0 14px rgba(61, 230, 160, .18);
+  backdrop-filter: blur(4px);
+}
+.contagem .unidade span {
+  font-family: var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 12px rgba(255, 211, 92, .6);
+}
+.contagem .unidade small { letter-spacing: .14em; text-transform: uppercase; }
+
+/* Botones principales */
+.conta-btn, .conta-submit, .nav, .loja-comprar, .levantar {
+  position: relative;
+  font-family: var(--ui-font);
+  letter-spacing: .04em;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: transform .12s ease, box-shadow .2s ease, filter .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.conta-btn {
+  border: 1px solid rgba(255, 255, 255, .35);
+  background: var(--ui-grad-g);
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+  box-shadow: 0 4px 14px rgba(15, 107, 73, .5), 0 0 0 1px rgba(61, 230, 160, .25), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+.conta-btn::after, .conta-submit::after, .nav::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .35) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform .6s ease;
+  pointer-events: none;
+}
+.conta-btn:hover::after, .conta-submit:hover::after, .nav:hover:not(:disabled)::after { transform: translateX(120%); }
+.conta-btn:hover { filter: brightness(1.1); box-shadow: 0 6px 20px rgba(61, 230, 160, .45), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.conta-btn:active, .conta-submit:active, .nav:active { transform: scale(.96); }
+.conta-btn:focus-visible, .conta-submit:focus-visible, .nav:focus-visible,
+.quiz-opcao:focus-visible, .loja-comprar:focus-visible, .dpad-btn:focus-visible, .fechar:focus-visible {
+  outline: 2px solid var(--neon-o);
+  outline-offset: 2px;
+}
+
+.conta-info {
+  border: 1px solid rgba(126, 240, 192, .4);
+  border-radius: 14px;
+  background: rgba(8, 36, 32, .72);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 0 18px rgba(61, 230, 160, .15);
+}
+
+/* Modales: cristal helado con borde degradado */
+.modal { background: radial-gradient(circle at 50% 30%, rgba(10, 50, 44, .82), rgba(2, 10, 14, .94)); }
+
+.modal-conteudo {
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background:
+    linear-gradient(180deg, #fffdf6, #eef7f2) padding-box,
+    linear-gradient(135deg, #ffd35c, #3de6a0 50%, #ff5a6a) border-box;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .65), 0 0 40px rgba(61, 230, 160, .22);
+}
+.modal-conteudo::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 18px; right: 18px;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: repeating-linear-gradient(90deg, #d3263d 0 14px, #ffd35c 14px 28px, #1fa56d 28px 42px);
+  opacity: .9;
+}
+.modal-conteudo h2 {
+  font-family: var(--ui-font);
+  font-weight: 800;
+  letter-spacing: .03em;
+  background: linear-gradient(90deg, #b3202a, #d3263d 60%, #e0682a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.fechar {
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(179, 32, 42, .35);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .8);
+  font-size: 1.5rem;
+  transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.fechar:hover { background: #fff; transform: rotate(90deg); box-shadow: 0 0 12px rgba(211, 38, 61, .4); }
+
+/* Opciones del quiz */
+.quiz-opcao {
+  border: 1.5px solid rgba(29, 96, 63, .55);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff, #eef7f2);
+  font-family: var(--ui-font);
+  box-shadow: 0 2px 0 rgba(29, 96, 63, .25), 0 4px 10px rgba(22, 66, 58, .08);
+}
+.quiz-opcao:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f4fff9, #dff3e8);
+  border-color: var(--neon-g);
+  box-shadow: 0 0 0 2px rgba(61, 230, 160, .35), 0 6px 14px rgba(22, 66, 58, .15);
+}
+.quiz-opcao:active:not(:disabled) { transform: translateY(1px) scale(.985); box-shadow: none; }
+.quiz-opcao.errada { background: linear-gradient(180deg, #fff3f3, #fddede); box-shadow: 0 0 0 2px rgba(211, 38, 61, .25); }
+
+/* Navegación */
+.nav {
+  border: 1px solid rgba(255, 255, 255, .4);
+  background: var(--ui-grad-g);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(15, 107, 73, .4), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+.nav:disabled { background: #cfd8d3; color: #8a968f; box-shadow: none; border-color: #bcc8c2; }
+
+/* Formularios */
+.conta-form input, .deseo-form input, .deseo-form textarea {
+  font-family: var(--ui-font);
+  border: 1.5px solid rgba(29, 96, 63, .45);
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color .15s ease, box-shadow .2s ease;
+}
+.conta-form input:focus, .deseo-form input:focus, .deseo-form textarea:focus {
+  outline: none;
+  border-color: var(--neon-g);
+  box-shadow: 0 0 0 3px rgba(61, 230, 160, .3), 0 0 16px rgba(61, 230, 160, .25);
+}
+.conta-submit {
+  border: 1px solid rgba(255, 255, 255, .45);
+  background: var(--ui-grad-r);
+  color: #fff;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  box-shadow: 0 5px 16px rgba(211, 38, 61, .45), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.conta-submit.secundario {
+  background: var(--ui-grad-g);
+  box-shadow: 0 5px 16px rgba(15, 107, 73, .4), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.conta-submit:disabled { filter: grayscale(.5) brightness(.9); }
+
+/* Tienda e inventario */
+.loja-saldo {
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0f3d36, #14594b);
+  color: var(--neon-o);
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1px rgba(255, 211, 92, .35), 0 0 16px rgba(61, 230, 160, .2);
+}
+.loja-item, .inv-item {
+  border: 1px solid rgba(29, 96, 63, .22);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffffff, #f3f9f5);
+  box-shadow: 0 3px 10px rgba(22, 66, 58, .1), inset 0 1px 0 #fff;
+  transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.loja-item:hover, .inv-item:not(.vazio):hover {
+  transform: translateY(-2px);
+  border-color: rgba(61, 230, 160, .7);
+  box-shadow: 0 8px 18px rgba(22, 66, 58, .18), 0 0 14px rgba(61, 230, 160, .25);
+}
+.loja-preco { color: #c99200; text-shadow: 0 0 8px rgba(255, 211, 92, .4); }
+.loja-comprar {
+  border: 1px solid rgba(255, 255, 255, .4);
+  background: var(--ui-grad-o);
+  color: #3b2a08;
+  box-shadow: 0 3px 10px rgba(240, 162, 28, .45), inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+.loja-comprar:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.loja-comprar:active:not(:disabled) { transform: scale(.94); }
+
+/* Arcade / minijuegos */
+.jogo-hud {
+  border: 1px solid rgba(126, 240, 192, .35);
+  background: linear-gradient(135deg, #0b2f2a, #14473e);
+  letter-spacing: .03em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 0 14px rgba(61, 230, 160, .15);
+}
+.jogo-area {
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  box-shadow: 0 0 0 2px rgba(61, 230, 160, .55), 0 0 24px rgba(61, 230, 160, .3);
+}
+.dpad-btn {
+  border: 1.5px solid rgba(29, 96, 63, .6);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff, #e3f1ea);
+  box-shadow: 0 3px 0 rgba(29, 96, 63, .3);
+}
+.dpad-btn:active { box-shadow: none; transform: translateY(2px) scale(.96); }
+.levantar {
+  border: 1px solid rgba(255, 255, 255, .5);
+  background: var(--ui-grad-o);
+  box-shadow: 0 5px 16px rgba(240, 162, 28, .5), inset 0 1px 0 rgba(255, 255, 255, .6);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conta-btn::after, .conta-submit::after, .nav::after { display: none; }
+  .fechar:hover { transform: none; }
+}
+.loja-saldo strong { color: #fff; text-shadow: 0 0 10px rgba(255, 211, 92, .8); }
+.loja-saldo { padding: 8px 12px; }

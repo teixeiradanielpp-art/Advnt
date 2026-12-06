@@ -476,6 +476,106 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
       </g>`;
   }
 
+  // ---- Aldea navideña de fondo: casitas de jengibre, muñecos de galleta y bastones de caramelo ----
+  const CASA_COR = "#a9693a";
+  const GLASEADO = "#fffdf7";
+
+  // Casita de jengibre: paredes, tejado con glaseado y nieve, chimenea, ventana encendida y puerta con corona.
+  function casaSVG(x, base, w, h, tejado, atraso) {
+    const altoTejado = w * 0.5;
+    const cima = base - h - altoTejado;
+    const cx = x + w / 2;
+    const izq = x - w * 0.1;
+    const der = x + w * 1.1;
+    const parede = base - h;
+    let gotas = "";
+    for (let i = 0; i <= 6; i++) {
+      const t = i / 6;
+      // gotas de glaseado a lo largo del borde inferior del tejado
+      gotas += `<circle cx="${(izq + (der - izq) * t).toFixed(1)}" cy="${(parede + 1).toFixed(1)}" r="${(w * 0.036).toFixed(1)}" fill="${GLASEADO}"></circle>`;
+    }
+    const jw = w * 0.24, jh = h * 0.36;
+    const jx = x + w * 0.14, jy = parede + h * 0.2;
+    const pw = w * 0.22, ph = h * 0.64;
+    const px = x + w * 0.6, py = base - ph;
+    return `
+      <g class="casa">
+        <rect x="${x}" y="${parede}" width="${w}" height="${h}" rx="2" fill="${CASA_COR}"></rect>
+        <rect x="${x}" y="${base - 4}" width="${w}" height="4" fill="${GLASEADO}" opacity=".9"></rect>
+        <rect x="${(cx + w * 0.2).toFixed(1)}" y="${(cima + altoTejado * 0.18).toFixed(1)}" width="${(w * 0.13).toFixed(1)}" height="${(altoTejado * 0.5).toFixed(1)}" fill="#8a5230"></rect>
+        <rect x="${(cx + w * 0.18).toFixed(1)}" y="${(cima + altoTejado * 0.12).toFixed(1)}" width="${(w * 0.17).toFixed(1)}" height="${(w * 0.05).toFixed(1)}" rx="2" fill="${GLASEADO}"></rect>
+        <path d="M${izq} ${parede} L${cx} ${cima} L${der} ${parede} Z" fill="${tejado}"></path>
+        <path d="M${izq} ${parede} L${cx} ${cima} L${der} ${parede}" fill="none" stroke="${GLASEADO}" stroke-width="${(w * 0.07).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"></path>
+        ${gotas}
+        <circle cx="${cx}" cy="${(cima + altoTejado * 0.5).toFixed(1)}" r="${(w * 0.04).toFixed(1)}" fill="#ffd35c"></circle>
+        <circle cx="${(cx - w * 0.16).toFixed(1)}" cy="${(cima + altoTejado * 0.78).toFixed(1)}" r="${(w * 0.035).toFixed(1)}" fill="#e24a3b"></circle>
+        <circle cx="${(cx + w * 0.16).toFixed(1)}" cy="${(cima + altoTejado * 0.78).toFixed(1)}" r="${(w * 0.035).toFixed(1)}" fill="#3fbf7f"></circle>
+        <circle class="janela-brilho" cx="${(jx + jw / 2).toFixed(1)}" cy="${(jy + jh / 2).toFixed(1)}" r="${(jw * 0.95).toFixed(1)}" style="animation-delay:${atraso}s"></circle>
+        <rect class="janela" x="${jx.toFixed(1)}" y="${jy.toFixed(1)}" width="${jw.toFixed(1)}" height="${jh.toFixed(1)}" rx="2" style="animation-delay:${atraso}s"></rect>
+        <path d="M${(jx + jw / 2).toFixed(1)} ${jy.toFixed(1)} V${(jy + jh).toFixed(1)} M${jx.toFixed(1)} ${(jy + jh / 2).toFixed(1)} H${(jx + jw).toFixed(1)}" stroke="${GLASEADO}" stroke-width="1.6"></path>
+        <rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" rx="${(pw / 2).toFixed(1)}" fill="#6e3d22"></rect>
+        <circle cx="${(px + pw * 0.75).toFixed(1)}" cy="${(py + ph * 0.6).toFixed(1)}" r="1.5" fill="#ffd35c"></circle>
+        <circle cx="${(px + pw / 2).toFixed(1)}" cy="${(py - 1).toFixed(1)}" r="${(pw * 0.34).toFixed(1)}" fill="none" stroke="#2fa56a" stroke-width="2.6"></circle>
+        <circle cx="${(px + pw / 2).toFixed(1)}" cy="${(py + pw * 0.3).toFixed(1)}" r="1.9" fill="#e24a3b"></circle>
+      </g>`;
+  }
+
+  // Muñeco de galleta con glaseado, botones de gominola y lazo.
+  function bolachaSVG(cx, pes, escala, lazo) {
+    return `
+      <g class="bolacha" transform="translate(${cx} ${pes}) scale(${escala})">
+        <ellipse cx="0" cy="1" rx="19" ry="4" fill="#f4fbff" opacity=".9"></ellipse>
+        <g stroke="#b5733c" stroke-width="9" stroke-linecap="round" fill="none">
+          <path d="M-16 -22 L-1 -14 L16 -24"></path>
+          <path d="M-6 -6 L-9 -1 M6 -6 L9 -1"></path>
+        </g>
+        <ellipse cx="0" cy="-18" rx="11" ry="14" fill="#b5733c"></ellipse>
+        <circle cx="0" cy="-42" r="11" fill="#b5733c"></circle>
+        <g fill="${GLASEADO}">
+          <circle cx="-17" cy="-24" r="2.6"></circle><circle cx="17" cy="-25" r="2.6"></circle>
+          <circle cx="-9" cy="0" r="2.6"></circle><circle cx="9" cy="0" r="2.6"></circle>
+          <circle cx="-4" cy="-45" r="1.7"></circle><circle cx="4" cy="-45" r="1.7"></circle>
+        </g>
+        <path d="M-5 -39 Q0 -34 5 -39" fill="none" stroke="${GLASEADO}" stroke-width="1.8" stroke-linecap="round"></path>
+        <path d="M-7 -31 L0 -28 L-7 -25 Z M7 -31 L0 -28 L7 -25 Z" fill="${lazo}"></path>
+        <circle cx="0" cy="-20" r="2.6" fill="#e24a3b"></circle>
+        <circle cx="0" cy="-12" r="2.6" fill="#3fbf7f"></circle>
+        <circle cx="0" cy="-4" r="2.6" fill="#e24a3b"></circle>
+      </g>`;
+  }
+
+  // Bastón de caramelo a rayas rojas y blancas.
+  function bengalaSVG(x, pes) {
+    const d = `M${x} ${pes} V${pes - 44} A9 9 0 0 1 ${x + 18} ${pes - 44}`;
+    return `
+      <g class="bengala">
+        <path d="${d}" fill="none" stroke="${GLASEADO}" stroke-width="6.5" stroke-linecap="round"></path>
+        <path d="${d}" fill="none" stroke="#e24a3b" stroke-width="6.5" stroke-dasharray="5 5" stroke-linecap="butt"></path>
+      </g>`;
+  }
+
+  // Colinas nevadas con casitas: a los lados del árbol, en el fondo.
+  const ALDEIA_SVG = `
+    <g class="aldeia">
+      <ellipse class="colina" cx="62" cy="604" rx="160" ry="50"></ellipse>
+      <ellipse class="colina" cx="76" cy="452" rx="86" ry="21"></ellipse>
+      <ellipse class="colina" cx="580" cy="604" rx="160" ry="50"></ellipse>
+      <ellipse class="colina" cx="566" cy="456" rx="86" ry="21"></ellipse>
+      ${casaSVG(28, 450, 76, 42, "#2f8f5b", "0.8")}
+      ${casaSVG(8, 594, 108, 58, "#c0392b", "0")}
+      ${casaSVG(536, 454, 72, 40, "#c0392b", "1.6")}
+      ${casaSVG(522, 594, 108, 58, "#2f8f5b", "2.4")}
+    </g>`;
+
+  // Primer plano (esquinas de abajo): muñecos de galleta y bastones de caramelo.
+  const PRIMEIRO_PLANO_SVG = `
+    <g class="primeiro-plano">
+      ${bengalaSVG(22, 676)}
+      ${bolachaSVG(92, 676, 1.15, "#2fa56a")}
+      ${bengalaSVG(600, 676)}
+      ${bolachaSVG(548, 676, 1.15, "#e24a3b")}
+    </g>`;
+
   function render() {
     const abertos = diasAbertos();
     const jaVistos = visitados();
@@ -536,20 +636,21 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
         const t = i / 8;
         const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t ** 2 * x1;
         const y = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t ** 2 * y1;
+        const tom = luzN % 2 ? "g" : "r"; // rojas y verdes, alternadas
         const atraso = ((luzN++ * 0.37) % 2.6).toFixed(2);
-        luzes += `<circle class="luz-brilho" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" style="animation-delay:${atraso}s"></circle>`;
-        luzes += `<circle class="luz" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" style="animation-delay:${atraso}s"></circle>`;
+        luzes += `<circle class="luz-brilho ${tom}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" style="animation-delay:${atraso}s"></circle>`;
+        luzes += `<circle class="luz ${tom}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" style="animation-delay:${atraso}s"></circle>`;
       }
     }
 
     // Regalos colocados, con cintas y lazos coordinados.
     const presentes = [
-      [196, 596, 88, 64, "#c0392b", "#f6e6b8"],
-      [278, 580, 76, 80, "#e1a12a", "#c0392b"],
-      [348, 600, 92, 60, "#3b7fb5", "#f6e6b8"],
-      [424, 586, 76, 74, "#c0392b", "#e1a12a"],
-      [248, 650, 96, 44, "#3b7fb5", "#e1a12a"],
-      [352, 650, 92, 44, "#c0392b", "#f6e6b8"]
+      [206, 604, 84, 64, "#c0392b", "#f6e6b8"],  // izquierda, grande
+      [146, 622, 60, 46, "#e1a12a", "#c0392b"],  // izquierda, pequeño
+      [352, 614, 88, 54, "#3b7fb5", "#f6e6b8"],  // derecha, grande
+      [442, 598, 62, 70, "#c0392b", "#e1a12a"],  // derecha, alto
+      [222, 574, 52, 30, "#3b7fb5", "#e1a12a"],  // sobre el grande de la izquierda
+      [368, 584, 46, 30, "#c0392b", "#f6e6b8"]   // sobre el grande de la derecha
     ];
     let presentesSVG = "";
     const meusDesejos = desejos();
@@ -572,12 +673,16 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
 
     arvore.innerHTML = `
       <!-- Árbol por capas suaves, con luces, estrella y regalos -->
-      <ellipse class="sombra" cx="320" cy="694" rx="228" ry="13"></ellipse>
+      <ellipse class="sombra" cx="320" cy="672" rx="212" ry="12"></ellipse>
+      ${ALDEIA_SVG}
       <circle class="halo" cx="320" cy="330" r="252"></circle>
+      <rect class="tronco" x="299" y="540" width="42" height="124" rx="5"></rect>
+      <path class="tronco-listas" d="M312 590 V650 M322 586 V656 M331 592 V648"></path>
+      <ellipse class="neve-tronco" cx="320" cy="664" rx="38" ry="8"></ellipse>
       ${copa}
       ${luzes}
-      <rect class="tronco" x="300" y="562" width="40" height="70" rx="5"></rect>
       ${presentesSVG}
+      ${PRIMEIRO_PLANO_SVG}
       ${enfeites}
       <g class="estrela-g" data-estrela="1" role="button" tabindex="0"
          aria-label="Toca la estrella para ganar un regalo">
@@ -2700,6 +2805,23 @@ async function abrirAdministracao() {
     floco.style.setProperty("--drift", ((Math.random() - 0.5) * 150).toFixed(0) + "px");
     neve.appendChild(floco);
   }
+
+  // Día o noche según el reloj de quien mira (8:00-17:30 = día). Para probar: ?tema=dia o ?tema=noche
+  const cena = document.querySelector(".cena");
+  function atualizarCeu() {
+    const forcado = new URLSearchParams(window.location.search).get("tema");
+    let dia;
+    if (forcado === "dia") dia = true;
+    else if (forcado === "noche" || forcado === "noite") dia = false;
+    else {
+      const agora = new Date();
+      const hora = agora.getHours() + agora.getMinutes() / 60;
+      dia = hora >= 8 && hora < 17.5;
+    }
+    cena.classList.toggle("dia", dia);
+  }
+  atualizarCeu();
+  setInterval(atualizarCeu, 60000);
 
   // La estrella fugaz aparece en un sitio distinto del cielo cada vez (mientras está invisible).
   const cadente = document.querySelector(".estrela-cadente");

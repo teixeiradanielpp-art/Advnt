@@ -22,7 +22,8 @@
   <meta name="twitter:image" content="https://roquikoques.netlify.app/preview.jpg">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230a2438'/%3E%3Cpath%20d='M32%209L45%2027H38L50%2043H35V53H29V43H14L26%2027H19Z'%20fill='%231d9a63'%20stroke='%23eef9ff'%20stroke-width='2'%20stroke-linejoin='round'/%3E%3Ccircle%20cx='32'%20cy='7'%20r='4'%20fill='%23ffd35c'/%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="styles.css?v=57">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="styles.css?v=64">
 </head>
 <body>
   <div class="snow" id="snow" aria-hidden="true"></div>
@@ -287,6 +288,25 @@
     </div>
   </div>
 
+
+  <!-- Fotos das casinhas -->
+  <div id="casa-modal" class="modal" hidden>
+    <div class="modal-conteudo" role="dialog" aria-modal="true" aria-labelledby="casa-titulo">
+      <button id="casa-fechar" class="fechar" aria-label="Cerrar">&times;</button>
+      <h2 id="casa-titulo">🏠 Casita</h2>
+      <p class="casa-sub">Cada persona puede dejar una foto en esta casita.</p>
+      <ul id="casa-fotos" class="casa-fotos"></ul>
+      <div id="casa-acoes" class="casa-acoes">
+        <label class="conta-submit casa-escolher">
+          📷 <span id="casa-escolher-txt">Añadir mi foto</span>
+          <input id="casa-ficheiro" type="file" accept="image/*" hidden>
+        </label>
+        <button id="casa-apagar" class="conta-submit secundario" type="button" hidden>Quitar mi foto</button>
+      </div>
+      <p id="casa-estado" class="loja-estado" role="status"></p>
+    </div>
+  </div>
+
   <!-- Tienda de créditos -->
 <div id="loja-modal" class="modal" hidden>
   <div class="modal-conteudo modal-estreito" role="dialog" aria-modal="true" aria-labelledby="loja-titulo">
@@ -410,6 +430,6 @@
     <span class="historia-dica" aria-hidden="true">Toca para seguir</span>
   </div>
 
-  <script src="script.js?v=63"></script>
+  <script src="script.js?v=66"></script>
 </body>
 </html>
