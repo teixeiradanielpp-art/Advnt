@@ -73,3 +73,8 @@ A loja continua com a configuração original (`LOJA_ATIVA = false`), portanto o
 - Netlify Blobs não oferece transações atómicas para operações financeiras concorrentes. Para um pequeno calendário com utilização normal é uma solução simples; se várias compras/recompensas simultâneas precisarem de consistência financeira rigorosa, migrar o saldo para uma base de dados transacional (por exemplo, Postgres/Supabase) é a opção correta.
 - O prémio de cada ornamento é pedido apenas quando o próprio calendário permite abrir esse ornamento. Em dezembro, a API também recusa prémios de dias futuros.
 - A loja permanece desligada por opção do projeto original; a API de compra já está implementada.
+
+## Fotos das casinhas (Supabase)
+
+Variáveis de ambiente no Netlify: `SUPABASE_URL` (ex. https://xxxx.supabase.co), `SUPABASE_SECRET_KEY` (service_role, só no servidor) e opcional `SUPABASE_BUCKET` (por defeito `recuerdos`).
+No Supabase: Storage > New bucket `recuerdos` marcado como **Public**. Ações da API: `casa-list` (GET), `casa-upload`, `casa-delete` (POST). Ficheiros em `casa-N/<utilizador>.jpg` (1 foto por pessoa e casa).

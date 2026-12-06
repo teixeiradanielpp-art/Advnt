@@ -194,15 +194,17 @@ const CASAS = 4;
 const CASA_MAX_BYTES = 2 * 1024 * 1024;
 
 function supa() {
-  const base = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-  const key = process.env.SUPABASE_SERVICE_KEY || "";
+  const base = String(process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  const key = String(process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SECRET_KEY || "").trim();
   const bucket = process.env.SUPABASE_BUCKET || "recuerdos";
   if (!base || !key) throw new Error("Supabase não configurado");
   return { base, key, bucket };
 }
 
 function supaHeaders(key, extra = {}) {
-  return { apikey: key, Authorization: `Bearer ${key}`, ...extra };
+  // Chaves novas (sb_secret_...) não são JWT: só vão no cabeçalho apikey.
+  const auth = key.startsWith("sb_") ? {} : { Authorization: `Bearer ${key}` };
+  return { apikey: key, ...auth, ...extra };
 }
 
 function casaPath(casa, user) {
@@ -612,7 +614,7 @@ export default async function handler(request) {
 
     if (String(error && error.message).startsWith("Supabase não")) {
       return jsonResponse(503, {
-        error: "As fotos ainda não estão configuradas (faltam SUPABASE_URL e SUPABASE_SERVICE_KEY no Netlify)."
+        error: "As fotos ainda não estão configuradas (faltam SUPABASE_URL e SUPABASE_SECRET_KEY no Netlify)."
       });
     }
 
