@@ -481,7 +481,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   const GLASEADO = "#fffdf7";
 
   // Casita de jengibre: paredes, tejado con glaseado y nieve, chimenea, ventana encendida y puerta con corona.
-  function casaSVG(x, base, w, h, tejado, atraso) {
+  function casaSVG(id, x, base, w, h, tejado, atraso) {
     const altoTejado = w * 0.5;
     const cima = base - h - altoTejado;
     const cx = x + w / 2;
@@ -499,7 +499,8 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     const pw = w * 0.22, ph = h * 0.64;
     const px = x + w * 0.6, py = base - ph;
     return `
-      <g class="casa">
+      <g class="casa" data-casa="${id}" role="button" tabindex="0" aria-label="Abrir casita ${id + 1}">
+        <rect x="${izq.toFixed(1)}" y="${cima.toFixed(1)}" width="${(der - izq).toFixed(1)}" height="${(base - cima).toFixed(1)}" fill="transparent" pointer-events="all"></rect>
         <rect x="${x}" y="${parede}" width="${w}" height="${h}" rx="2" fill="${CASA_COR}"></rect>
         <rect x="${x}" y="${base - 4}" width="${w}" height="4" fill="${GLASEADO}" opacity=".9"></rect>
         <rect x="${(cx + w * 0.2).toFixed(1)}" y="${(cima + altoTejado * 0.18).toFixed(1)}" width="${(w * 0.13).toFixed(1)}" height="${(altoTejado * 0.5).toFixed(1)}" fill="#8a5230"></rect>
@@ -561,10 +562,10 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
       <ellipse class="colina" cx="76" cy="452" rx="86" ry="21"></ellipse>
       <ellipse class="colina" cx="580" cy="604" rx="160" ry="50"></ellipse>
       <ellipse class="colina" cx="566" cy="456" rx="86" ry="21"></ellipse>
-      ${casaSVG(28, 450, 76, 42, "#2f8f5b", "0.8")}
-      ${casaSVG(8, 594, 108, 58, "#c0392b", "0")}
-      ${casaSVG(536, 454, 72, 40, "#c0392b", "1.6")}
-      ${casaSVG(522, 594, 108, 58, "#2f8f5b", "2.4")}
+      ${casaSVG(0, 28, 450, 76, 42, "#2f8f5b", "0.8")}
+      ${casaSVG(1, 8, 594, 108, 58, "#c0392b", "0")}
+      ${casaSVG(2, 536, 454, 72, 40, "#c0392b", "1.6")}
+      ${casaSVG(3, 522, 594, 108, 58, "#2f8f5b", "2.4")}
     </g>`;
 
   // Primer plano (esquinas de abajo): muñecos de galleta y bastones de caramelo.
@@ -1677,6 +1678,12 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
       return;
     }
 
+    const casa = e.target.closest(".casa");
+    if (casa) {
+      abrirCasa(Number(casa.dataset.casa));
+      return;
+    }
+
     if (e.target.closest(".estrela-g")) abrirEstrela();
   });
 
@@ -1693,6 +1700,13 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     if (p) {
       e.preventDefault();
       abrirDesejo(Number(p.dataset.presente), p);
+      return;
+    }
+
+    const casa = e.target.closest(".casa");
+    if (casa) {
+      e.preventDefault();
+      abrirCasa(Number(casa.dataset.casa));
       return;
     }
 
@@ -1990,7 +2004,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     const options = { method, credentials: "same-origin", headers: {} };
     let url = API_URL;
     if (method === "GET") {
-      url += `?action=${encodeURIComponent(action)}`;
+      url += `?action=${encodeURIComponent(action)}` + Object.keys(dados).map((k) => `&${encodeURIComponent(k)}=${encodeURIComponent(dados[k])}`).join("");
     } else {
       options.headers["Content-Type"] = "application/json";
       options.body = JSON.stringify({ action, ...dados });
@@ -2208,6 +2222,118 @@ function renderLoja() {
   });
 }
   
+
+  // ---- Fotos das casinhas (Supabase via API) ----
+  const casaModal = document.getElementById("casa-modal");
+  console.info("Calendario: casas clicables =", document.querySelectorAll(".casa[data-casa]").length);
+  const casaTitulo = document.getElementById("casa-titulo");
+  const casaFotosEl = document.getElementById("casa-fotos");
+  const casaFicheiro = document.getElementById("casa-ficheiro");
+  const casaApagar = document.getElementById("casa-apagar");
+  const casaEstado = document.getElementById("casa-estado");
+  const casaEscolherTxt = document.getElementById("casa-escolher-txt");
+  let casaAtual = -1;
+
+  function casaMsg(texto, erro) {
+    casaEstado.textContent = texto || "";
+    casaEstado.style.color = erro ? "#b3202a" : "";
+  }
+
+  function renderCasa(fotos) {
+    casaFotosEl.innerHTML = "";
+    const eu = sessao && sessao.user;
+    fotos.forEach((f) => {
+      const li = document.createElement("li");
+      li.className = "casa-foto";
+      const img = document.createElement("img");
+      img.src = f.url; img.alt = "Foto de " + f.name; img.loading = "lazy";
+      const cap = document.createElement("span");
+      cap.textContent = f.name;
+      li.append(img, cap);
+      casaFotosEl.append(li);
+    });
+    if (!fotos.length) {
+      const li = document.createElement("li");
+      li.className = "casa-vazia";
+      li.textContent = "Todavía no hay fotos. ¡Sé la primera persona!";
+      casaFotosEl.append(li);
+    }
+    const tenho = fotos.some((f) => f.user === eu);
+    casaApagar.hidden = !tenho;
+    casaEscolherTxt.textContent = tenho ? "Cambiar mi foto" : "Añadir mi foto";
+  }
+
+  async function abrirCasa(n) {
+    if (!sessao) {
+      contaAbrir.click();
+      return;
+    }
+    casaAtual = n;
+    casaTitulo.textContent = "🏠 Casita " + (n + 1);
+    casaFotosEl.innerHTML = "";
+    casaMsg("Cargando…");
+    casaModal.hidden = false;
+    try {
+      const r = await chamarAPI("casa-list", { casa: n }, "GET");
+      casaMsg("");
+      renderCasa(r.fotos || []);
+    } catch (e) {
+      casaMsg(e.message, true);
+    }
+  }
+
+  function comprimirImagem(ficheiro) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(ficheiro);
+      const img = new Image();
+      img.onload = () => {
+        const max = 1280;
+        const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * k);
+        c.height = Math.round(img.naturalHeight * k);
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("No se pudo leer la imagen.")); };
+      img.src = url;
+    });
+  }
+
+  casaFicheiro.addEventListener("change", async () => {
+    const f = casaFicheiro.files && casaFicheiro.files[0];
+    casaFicheiro.value = "";
+    if (!f || casaAtual < 0) return;
+    casaMsg("Subiendo foto…");
+    try {
+      const image = await comprimirImagem(f);
+      const r = await chamarAPI("casa-upload", { casa: casaAtual, image });
+      renderCasa(r.fotos || []);
+      casaMsg("¡Foto guardada! 🎄");
+    } catch (e) {
+      casaMsg(e.message, true);
+    }
+  });
+
+  casaApagar.addEventListener("click", async () => {
+    if (casaAtual < 0) return;
+    casaMsg("Quitando…");
+    try {
+      const r = await chamarAPI("casa-delete", { casa: casaAtual });
+      renderCasa(r.fotos || []);
+      casaMsg("Foto quitada.");
+    } catch (e) {
+      casaMsg(e.message, true);
+    }
+  });
+
+  document.getElementById("casa-fechar").addEventListener("click", () => { casaModal.hidden = true; });
+  casaModal.addEventListener("click", (e) => { if (e.target === casaModal) casaModal.hidden = true; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !casaModal.hidden) casaModal.hidden = true; });
+
 inventarioAbrir.addEventListener("click", () => {
   renderInventario();
   inventarioModal.hidden = false;

@@ -348,6 +348,12 @@ export default async function handler(request) {
       return jsonResponse(200, { users });
     }
 
+    if (action === "casa-list" && method === "GET") {
+      const casa = casaId(url.searchParams.get("casa"));
+      if (casa < 0) return jsonResponse(400, { error: "Casa inválida." });
+      return jsonResponse(200, { casa, fotos: await casaList(casa), eu: user });
+    }
+
     if (method !== "POST") {
       return jsonResponse(405, {
         error: "Usa POST para esta operação."
@@ -560,12 +566,6 @@ export default async function handler(request) {
       });
     }
 
-    if (action === "casa-list" && method === "GET") {
-      const casa = casaId(url.searchParams.get("casa"));
-      if (casa < 0) return jsonResponse(400, { error: "Casa inválida." });
-      return jsonResponse(200, { casa, fotos: await casaList(casa), eu: user });
-    }
-
     if (action === "casa-upload" && method === "POST") {
       const casa = casaId(body.casa);
       if (casa < 0) return jsonResponse(400, { error: "Casa inválida." });
@@ -609,6 +609,12 @@ export default async function handler(request) {
 
   } catch (error) {
     console.error("API error:", error);
+
+    if (String(error && error.message).startsWith("Supabase não")) {
+      return jsonResponse(503, {
+        error: "As fotos ainda não estão configuradas (faltam SUPABASE_URL e SUPABASE_SERVICE_KEY no Netlify)."
+      });
+    }
 
     return jsonResponse(500, {
       error: "Erro interno do servidor. Verifica a configuração do Netlify."
