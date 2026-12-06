@@ -192,6 +192,31 @@ function publicState(data) {
 // ---- Fotos das casas (Supabase Storage) ----
 const CASAS = 4;
 const CASA_MAX_BYTES = 2 * 1024 * 1024;
+// Donos de cada casa (por ordem: 0, 1, 2, 3). Todos veem, só os donos enviam fotos.
+// Pode ser trocado no Netlify com a variável CASAS_DONOS, ex.: [["daniel"],["celina"],["ruth"],["negra"]]
+const CASAS_DONOS_PADRAO = [["daniel"], ["celina"], ["ruth"], ["ruthnegra"]];
+
+function casaDonos(casa) {
+  let donos = CASAS_DONOS_PADRAO;
+  try {
+    if (process.env.CASAS_DONOS) donos = JSON.parse(process.env.CASAS_DONOS);
+  } catch {}
+  return (donos[casa] || []).map(d => String(d).toLowerCase());
+}
+
+function contaPorId(all, id) {
+  const k = Object.keys(all).find(x => x.toLowerCase() === String(id).toLowerCase());
+  return k ? all[k] : null;
+}
+
+function casaInfo(casa, user) {
+  const all = accounts();
+  const donos = casaDonos(casa);
+  return {
+    donos: donos.map(d => contaPorId(all, d)).filter(Boolean).map(c => c.name),
+    podeEnviar: donos.includes(String(user).toLowerCase())
+  };
+}
 
 function supa() {
   const base = String(process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
@@ -207,8 +232,14 @@ function supaHeaders(key, extra = {}) {
   return { apikey: key, ...auth, ...extra };
 }
 
-function casaPath(casa, user) {
-  return `casa-${casa}/${user}.jpg`;
+// Dia de hoje em Portugal (muda à meia-noite de Lisboa): YYYY-MM-DD
+function hojeLisboa() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon" }).format(new Date());
+}
+
+// Uma foto por dono e por dia; as dos dias anteriores ficam arquivadas no Supabase.
+function casaPath(casa, user, dia = hojeLisboa()) {
+  return `casa-${casa}/${user}/${dia}.jpg`;
 }
 
 function casaId(value) {
@@ -218,26 +249,30 @@ function casaId(value) {
 
 async function casaList(casa) {
   const { base, key, bucket } = supa();
-  const res = await fetch(`${base}/storage/v1/object/list/${bucket}`, {
-    method: "POST",
-    headers: supaHeaders(key, { "Content-Type": "application/json" }),
-    body: JSON.stringify({ prefix: `casa-${casa}`, limit: 100, sortBy: { column: "created_at", order: "asc" } })
-  });
-  if (!res.ok) throw new Error("list " + res.status);
-  const items = await res.json();
   const all = accounts();
-  return items
-    .filter(i => /\.jpg$/.test(i.name || ""))
-    .map(i => {
-      const user = i.name.replace(/\.jpg$/, "");
-      const stamp = encodeURIComponent(i.updated_at || i.created_at || "");
-      return {
-        user,
-        name: (all[user] && all[user].name) || user,
-        url: `${base}/storage/v1/object/public/${bucket}/${casaPath(casa, user)}?v=${stamp}`
-      };
-    })
-    .filter(i => all[i.user]);
+  const dia = hojeLisboa();
+  const fotos = [];
+  for (const dono of casaDonos(casa)) {
+    const conta = contaPorId(all, dono);
+    if (!conta) continue;
+    const res = await fetch(`${base}/storage/v1/object/list/${bucket}`, {
+      method: "POST",
+      headers: supaHeaders(key, { "Content-Type": "application/json" }),
+      body: JSON.stringify({ prefix: `casa-${casa}/${dono}`, limit: 500 })
+    });
+    if (!res.ok) throw new Error("Supabase lista " + res.status + ": " + (await res.text()).slice(0, 200));
+    const items = await res.json();
+    const hoje = items.find(i => i.name === `${dia}.jpg`);
+    if (hoje) {
+      const stamp = encodeURIComponent(hoje.updated_at || hoje.created_at || "");
+      fotos.push({
+        user: dono,
+        name: conta.name,
+        url: `${base}/storage/v1/object/public/${bucket}/${casaPath(casa, dono, dia)}?v=${stamp}`
+      });
+    }
+  }
+  return fotos;
 }
 
 export default async function handler(request) {
@@ -353,7 +388,7 @@ export default async function handler(request) {
     if (action === "casa-list" && method === "GET") {
       const casa = casaId(url.searchParams.get("casa"));
       if (casa < 0) return jsonResponse(400, { error: "Casa inválida." });
-      return jsonResponse(200, { casa, fotos: await casaList(casa), eu: user });
+      return jsonResponse(200, { casa, fotos: await casaList(casa), eu: user, ...casaInfo(casa, user) });
     }
 
     if (method !== "POST") {
@@ -571,6 +606,7 @@ export default async function handler(request) {
     if (action === "casa-upload" && method === "POST") {
       const casa = casaId(body.casa);
       if (casa < 0) return jsonResponse(400, { error: "Casa inválida." });
+      if (!casaInfo(casa, user).podeEnviar) return jsonResponse(403, { error: "Esta casa não é tua." });
       const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image || ""));
       if (!match) return jsonResponse(400, { error: "Imagem inválida." });
       const bytes = Buffer.from(match[1], "base64");
@@ -579,7 +615,7 @@ export default async function handler(request) {
         return jsonResponse(400, { error: "A foto é inválida ou demasiado grande." });
       }
       const { base, key, bucket } = supa();
-      const res = await fetch(`${base}/storage/v1/object/${bucket}/${casaPath(casa, user)}`, {
+      const res = await fetch(`${base}/storage/v1/object/${bucket}/${casaPath(casa, String(user).toLowerCase())}`, {
         method: "POST",
         headers: supaHeaders(key, { "Content-Type": "image/jpeg", "x-upsert": "true", "Cache-Control": "max-age=3600" }),
         body: bytes
@@ -588,21 +624,22 @@ export default async function handler(request) {
         console.error("Supabase upload", res.status, await res.text());
         return jsonResponse(502, { error: "Não foi possível guardar a foto." });
       }
-      return jsonResponse(200, { casa, fotos: await casaList(casa), eu: user });
+      return jsonResponse(200, { casa, fotos: await casaList(casa), eu: user, ...casaInfo(casa, user) });
     }
 
     if (action === "casa-delete" && method === "POST") {
       const casa = casaId(body.casa);
       if (casa < 0) return jsonResponse(400, { error: "Casa inválida." });
+      if (!casaInfo(casa, user).podeEnviar) return jsonResponse(403, { error: "Esta casa não é tua." });
       const { base, key, bucket } = supa();
-      const res = await fetch(`${base}/storage/v1/object/${bucket}/${casaPath(casa, user)}`, {
+      const res = await fetch(`${base}/storage/v1/object/${bucket}/${casaPath(casa, String(user).toLowerCase())}`, {
         method: "DELETE",
         headers: supaHeaders(key)
       });
       if (!res.ok && res.status !== 404) {
         return jsonResponse(502, { error: "Não foi possível apagar a foto." });
       }
-      return jsonResponse(200, { casa, fotos: await casaList(casa), eu: user });
+      return jsonResponse(200, { casa, fotos: await casaList(casa), eu: user, ...casaInfo(casa, user) });
     }
 
     return jsonResponse(404, {
@@ -611,6 +648,10 @@ export default async function handler(request) {
 
   } catch (error) {
     console.error("API error:", error);
+
+    if (String(error && error.message).startsWith("Supabase lista")) {
+      return jsonResponse(502, { error: "Erro do Supabase (" + error.message + "). Confirma o bucket recuerdos e a chave." });
+    }
 
     if (String(error && error.message).startsWith("Supabase não")) {
       return jsonResponse(503, {

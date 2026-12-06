@@ -2231,6 +2231,8 @@ function renderLoja() {
   const casaFicheiro = document.getElementById("casa-ficheiro");
   const casaApagar = document.getElementById("casa-apagar");
   const casaEstado = document.getElementById("casa-estado");
+  const casaAcoes = document.getElementById("casa-acoes");
+  const casaSub = document.querySelector(".casa-sub");
   const casaEscolherTxt = document.getElementById("casa-escolher-txt");
   let casaAtual = -1;
 
@@ -2239,7 +2241,7 @@ function renderLoja() {
     casaEstado.style.color = erro ? "#b3202a" : "";
   }
 
-  function renderCasa(fotos) {
+  function renderCasa(fotos, info) {
     casaFotosEl.innerHTML = "";
     const eu = sessao && sessao.user;
     fotos.forEach((f) => {
@@ -2255,12 +2257,16 @@ function renderLoja() {
     if (!fotos.length) {
       const li = document.createElement("li");
       li.className = "casa-vazia";
-      li.textContent = "Todavía no hay fotos. ¡Sé la primera persona!";
+      li.textContent = "Hoy todavía no hay foto en esta casita.";
       casaFotosEl.append(li);
     }
     const tenho = fotos.some((f) => f.user === eu);
-    casaApagar.hidden = !tenho;
+    casaApagar.hidden = !(info.podeEnviar && tenho);
+    casaAcoes.hidden = !info.podeEnviar;
     casaEscolherTxt.textContent = tenho ? "Cambiar mi foto" : "Añadir mi foto";
+    casaSub.textContent = info.podeEnviar
+      ? "Esta es tu casita: una foto por día. Desaparece a medianoche y mañana podrás poner otra."
+      : "Casita de " + (info.donos || []).join(" y ") + ". Solo su dueño puede añadir la foto.";
   }
 
   async function abrirCasa(n) {
@@ -2271,12 +2277,13 @@ function renderLoja() {
     casaAtual = n;
     casaTitulo.textContent = "🏠 Casita " + (n + 1);
     casaFotosEl.innerHTML = "";
+    casaAcoes.hidden = true;
     casaMsg("Cargando…");
     casaModal.hidden = false;
     try {
       const r = await chamarAPI("casa-list", { casa: n }, "GET");
       casaMsg("");
-      renderCasa(r.fotos || []);
+      renderCasa(r.fotos || [], r);
     } catch (e) {
       casaMsg(e.message, true);
     }
@@ -2311,7 +2318,7 @@ function renderLoja() {
     try {
       const image = await comprimirImagem(f);
       const r = await chamarAPI("casa-upload", { casa: casaAtual, image });
-      renderCasa(r.fotos || []);
+      renderCasa(r.fotos || [], r);
       casaMsg("¡Foto guardada! 🎄");
     } catch (e) {
       casaMsg(e.message, true);
@@ -2323,7 +2330,7 @@ function renderLoja() {
     casaMsg("Quitando…");
     try {
       const r = await chamarAPI("casa-delete", { casa: casaAtual });
-      renderCasa(r.fotos || []);
+      renderCasa(r.fotos || [], r);
       casaMsg("Foto quitada.");
     } catch (e) {
       casaMsg(e.message, true);
