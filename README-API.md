@@ -78,3 +78,6 @@ A loja continua com a configuração original (`LOJA_ATIVA = false`), portanto o
 
 Variáveis de ambiente no Netlify: `SUPABASE_URL` (ex. https://xxxx.supabase.co), `SUPABASE_SECRET_KEY` (service_role, só no servidor) e opcional `SUPABASE_BUCKET` (por defeito `recuerdos`).
 No Supabase: Storage > New bucket `recuerdos` marcado como **Public**. Ações da API: `casa-list` (GET), `casa-upload`, `casa-delete` (POST). Ficheiros em `casa-N/<utilizador>.jpg` (1 foto por pessoa e casa).
+
+### Arquivo das fotos
+Foto ativa: `casa-N/<utilizador>/<data>_<hora>.jpg` (o site mostra a última do dia). Ao trocar ou quitar, a anterior é movida (não apagada) para `arquivo/casa-N/<utilizador>/`.
