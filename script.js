@@ -193,6 +193,41 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     vitoria: "💘 ¡Oscar encontró a Ruth! 💘"
   };
 
+  // Laberinto del día 15 (19×19): casillas grandes para que la estrella y el sol queden centrados.
+  const LABIRINTO_SOL = [
+    "###################",
+    "#S................#",
+    "#################.#",
+    "#.....#.#...#.....#",
+    "#.###.#.#.#.#.#####",
+    "#.#.....#.#...#...#",
+    "#.#.#####.#######.#",
+    "#.#...#...#.......#",
+    "#.###.#.#####.###.#",
+    "#...#.#.....#...#.#",
+    "#.#.#.#####.#.#.#.#",
+    "#.#.#.#.....#.#.#.#",
+    "###.#.#.#######.#.#",
+    "#...#.#.#.......#.#",
+    "#.###.#.#.#.#####.#",
+    "#...#E#.#.#.#...#.#",
+    "#.#.###.###.#.###.#",
+    "#.#.........#.....#",
+    "###################"
+  ];
+
+  // Ajustes del laberinto del día 15: la estrella llega hasta el sol.
+  const SOL = {
+    mapa: LABIRINTO_SOL,
+    objetivo: "☀️",
+    tema: "sol",
+    instrucao: "Lleva la estrella ✦ hasta el sol ☀️ entre la niebla",
+    aria: "Laberinto mágico: mueve la estrella hasta el sol con las flechas, deslizando el dedo o con los botones",
+    vitoria: "☀️ ¡Llegaste hasta el sol! ☀️",
+    raio: 3,
+    corre: true
+  };
+
   const arvore = document.getElementById("arvore");
   const estado = document.getElementById("estado");
   const modal = document.getElementById("modal");
@@ -1095,7 +1130,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
           continue;
         }
 
-        const perto = Math.hypot(x - lab.x, y - lab.y) <= RAIO_NEVOA;
+        const perto = Math.hypot(x - lab.x, y - lab.y) <= lab.raio;
         if (perto) lab.vistos.add(x + "," + y);
 
         const lembrada = lab.vistos.has(x + "," + y);
@@ -1115,6 +1150,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     jogoFeedback.className = "jogo-feedback";
     labirinto.classList.remove("vencido");
     labirinto.classList.toggle("tema-romano", cfg.tema === "romano");
+    labirinto.classList.toggle("tema-sol", cfg.tema === "sol");
     labInstrutcao.textContent = cfg.instrucao ||
       "Lleva la estrella ✦ hasta el regalo 🎁 entre la niebla";
     labirinto.setAttribute("aria-label", cfg.aria ||
@@ -1158,7 +1194,10 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
       ativo: true, vistos: new Set(),
       nevoa: cfg.nevoa !== false,
       rastro: cfg.rastro || "✦",
-      vitoria: cfg.vitoria || "✨ ¡Laberinto superado! ✨"
+      vitoria: cfg.vitoria || "✨ ¡Laberinto superado! ✨",
+      espera: cfg.espera || 900,
+      raio: cfg.raio || RAIO_NEVOA,
+      corre: Boolean(cfg.corre)
     };
     posicionarJogador();
     atualizarNevoeiro();
@@ -1204,9 +1243,30 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     if (linha[nx] === "E") vencerLabirinto();
   }
 
+  // En laberintos grandes, deslizar el dedo recorre el pasillo hasta un cruce o un muro.
+  function deslizarLabirinto(dir) {
+    const d = DIRECOES[dir];
+    if (!d) return;
+    const dia = lab && lab.dia;
+    const abertos = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => {
+      const f = lab.mapa[y + dy];
+      return f && f[x + dx] !== undefined && f[x + dx] !== "#";
+    }).length;
+    const passo = () => {
+      if (!lab || !lab.ativo || lab.dia !== dia) return;
+      const f = lab.mapa[lab.y + d[1]];
+      if (!f || f[lab.x + d[0]] === undefined || f[lab.x + d[0]] === "#") return;
+      andarLabirinto(dir);
+      if (!lab || !lab.ativo || abertos(lab.x, lab.y) >= 3) return;
+      setTimeout(passo, 45);
+    };
+    passo();
+  }
+
   function vencerLabirinto() {
     const dia = lab.dia;
     const vitoria = lab.vitoria;
+    const espera = lab.espera || 900;
     lab.ativo = false;
     jogosFeitos.add(dia);
     // Se despeja la niebla para ver el camino recorrido.
@@ -1219,7 +1279,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
 
     setTimeout(() => {
       if (!modal.hidden && modal.dataset.dia === String(dia)) abrir(dia);
-    }, 900);
+    }, espera);
   }
 
   // --- Día 15: levantamientos (REPETICOES) ---
@@ -1248,6 +1308,7 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     if (JOGOS[dia] === "musculacao") mostrarMusculacao(dia);
     else if (JOGOS[dia] === "boneco") mostrarBoneco(dia);
     else if (JOGOS[dia] === "romano") mostrarLabirinto(dia, ROMANO);
+    else if (dia === 15) mostrarLabirinto(dia, SOL);
     else mostrarLabirinto(dia);
   }
 
@@ -1812,10 +1873,11 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
     const dy = e.clientY - toque.y;
     toque = null;
     if (Math.hypot(dx, dy) < 16) return;
+    const mover = lab && lab.corre ? deslizarLabirinto : andarLabirinto;
     if (Math.abs(dx) > Math.abs(dy)) {
-      andarLabirinto(dx > 0 ? "direita" : "esquerda");
+      mover(dx > 0 ? "direita" : "esquerda");
     } else {
-      andarLabirinto(dy > 0 ? "baixo" : "cima");
+      mover(dy > 0 ? "baixo" : "cima");
     }
   });
   labirinto.addEventListener("pointercancel", () => { toque = null; });
@@ -2258,6 +2320,7 @@ function renderLoja() {
       li.className = "casa-foto";
       const img = document.createElement("img");
       img.src = f.url; img.alt = "Foto de " + f.name; img.loading = "lazy";
+      img.addEventListener("click", () => window.open(f.url, "_blank", "noopener"));
       const cap = document.createElement("span");
       cap.textContent = f.name;
       li.append(img, cap);

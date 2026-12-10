@@ -2271,3 +2271,17 @@ body:has(.modal:not([hidden])) :is(.bolacha-anda, .bolacha-vira, .bolacha-corpo,
 @media (prefers-reduced-motion: reduce) {
   .bolacha-anda, .bolacha-vira, .bolacha-corpo, .perna { animation: none; }
 }
+
+/* Fotos das casitas: grandes, con su proporción natural */
+.casa-fotos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.casa-foto { padding: 8px 8px 12px; }
+.casa-foto img { aspect-ratio: auto; width: 100%; height: auto; max-height: 62vh; object-fit: contain; background: #f3f6f4; cursor: zoom-in; }
+.casa-foto span { font-size: .95rem; text-align: center; padding-top: 2px; }
+.casa-foto:only-child { transform: rotate(-.6deg); }
+#casa-modal .modal-conteudo { width: min(96vw, 560px); max-width: 560px; }
+
+/* Laberinto del día 15: estrella y sol centrados en su casilla */
+.labirinto.tema-sol .jogador, .labirinto.tema-sol .saida-icone { display: grid; place-items: center; line-height: 1; text-align: center; }
+.labirinto.tema-sol .jogador { font-size: calc(var(--cel, 28px) * .8); }
+.labirinto.tema-sol .saida { font-size: calc(var(--cel, 28px) * .78); line-height: 1; }
+.labirinto.tema-sol .saida-icone { width: 100%; height: 100%; }
