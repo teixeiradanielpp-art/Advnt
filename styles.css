@@ -2237,3 +2237,37 @@ button, input, .modal-conteudo, .topo { font-family: var(--ui-font); }
 .casa-acoes .conta-submit { color: #fff; }
 /* Botões das casinhas: o atributo hidden tem de ganhar ao display do CSS */
 .casa-acoes[hidden], .casa-acoes .conta-submit[hidden], .casa-escolher[hidden], #casa-apagar[hidden] { display: none !important; }
+
+/* Muñecos de galleta caminando de un lado a otro */
+.bolacha-anda { animation: bolacha-vai var(--dur, 18s) linear var(--atraso, 0s) infinite; }
+.bolacha-vira { animation: bolacha-vira var(--dur, 18s) ease-in-out var(--atraso, 0s) infinite; transform: scaleX(var(--f, 1)); }
+.bolacha-corpo { animation: bolacha-paso .56s ease-in-out infinite; transform-origin: 0 0; }
+.perna { animation: perna-paso .56s ease-in-out infinite; }
+.perna-e { transform-origin: -6px -6px; }
+.perna-d { transform-origin: 6px -6px; animation-direction: reverse; }
+
+@keyframes bolacha-vai {
+  0%, 2% { transform: translateX(0); }
+  44% { transform: translateX(var(--dist, 0px)); }
+  50%, 52% { transform: translateX(var(--dist, 0px)); }
+  94% { transform: translateX(0); }
+  100% { transform: translateX(0); }
+}
+@keyframes bolacha-vira {
+  0%, 44% { transform: scaleX(var(--f, 1)); }
+  50%, 94% { transform: scaleX(calc(var(--f, 1) * -1)); }
+  100% { transform: scaleX(var(--f, 1)); }
+}
+@keyframes bolacha-paso {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-2.5px) rotate(3deg); }
+}
+@keyframes perna-paso {
+  0%, 100% { transform: rotate(26deg); }
+  50% { transform: rotate(-26deg); }
+}
+
+body:has(.modal:not([hidden])) :is(.bolacha-anda, .bolacha-vira, .bolacha-corpo, .perna) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .bolacha-anda, .bolacha-vira, .bolacha-corpo, .perna { animation: none; }
+}

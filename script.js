@@ -522,13 +522,19 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   }
 
   // Muñeco de galleta con glaseado, botones de gominola y lazo.
-  function bolachaSVG(cx, pes, escala, lazo) {
+  function bolachaSVG(cx, pes, escala, lazo, dist = 0, dur = 18, atraso = 0) {
     return `
+      <g class="bolacha-anda" style="--dist:${dist}px;--f:${dist < 0 ? -1 : 1};--dur:${dur}s;--atraso:${atraso}s">
       <g class="bolacha" transform="translate(${cx} ${pes}) scale(${escala})">
+       <g class="bolacha-vira">
+        <g class="bolacha-corpo">
         <ellipse cx="0" cy="1" rx="19" ry="4" fill="#f4fbff" opacity=".9"></ellipse>
         <g stroke="#b5733c" stroke-width="9" stroke-linecap="round" fill="none">
           <path d="M-16 -22 L-1 -14 L16 -24"></path>
-          <path d="M-6 -6 L-9 -1 M6 -6 L9 -1"></path>
+        </g>
+        <g stroke="#b5733c" stroke-width="9" stroke-linecap="round" fill="none">
+          <path class="perna perna-e" d="M-6 -6 L-9 -1"></path>
+          <path class="perna perna-d" d="M6 -6 L9 -1"></path>
         </g>
         <ellipse cx="0" cy="-18" rx="11" ry="14" fill="#b5733c"></ellipse>
         <circle cx="0" cy="-42" r="11" fill="#b5733c"></circle>
@@ -542,6 +548,9 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
         <circle cx="0" cy="-20" r="2.6" fill="#e24a3b"></circle>
         <circle cx="0" cy="-12" r="2.6" fill="#3fbf7f"></circle>
         <circle cx="0" cy="-4" r="2.6" fill="#e24a3b"></circle>
+        </g>
+       </g>
+      </g>
       </g>`;
   }
 
@@ -572,9 +581,9 @@ Siente una pasión especial por los girasoles, quizá porque, igual que ellos, b
   const PRIMEIRO_PLANO_SVG = `
     <g class="primeiro-plano">
       ${bengalaSVG(22, 676)}
-      ${bolachaSVG(92, 676, 1.15, "#2fa56a")}
+      ${bolachaSVG(92, 676, 1.15, "#2fa56a", 105, 17, 0)}
       ${bengalaSVG(600, 676)}
-      ${bolachaSVG(548, 676, 1.15, "#e24a3b")}
+      ${bolachaSVG(548, 676, 1.15, "#e24a3b", -105, 21, 3)}
     </g>`;
 
   function render() {
