@@ -2235,3 +2235,5 @@ button, input, .modal-conteudo, .topo { font-family: var(--ui-font); }
 .casa-acoes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .casa-acoes .conta-submit { width: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; }
 .casa-acoes .conta-submit { color: #fff; }
+/* Botões das casinhas: o atributo hidden tem de ganhar ao display do CSS */
+.casa-acoes[hidden], .casa-acoes .conta-submit[hidden], .casa-escolher[hidden], #casa-apagar[hidden] { display: none !important; }
