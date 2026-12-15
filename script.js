@@ -92,8 +92,19 @@
   // Juegos antes de la foto (además de los enigmas). Deja {} para desactivarlos.
   const JOGOS = { 1: "romano", 10: "musculacao", 15: "labirinto", 20: "boneco" };
 
-  // Pregunta que aparece DESPUÉS del mini juego (días 10, 15 y 20).
+  // Pregunta que aparece DESPUÉS del mini juego (días 1, 10, 15 y 20).
   const PERGUNTAS_DEPOIS = {
+    1: {
+      pergunta: "¿Quién soy yo? 🤪❤️",
+      texto: `Ella es una amiga que está completamente loca, de esas que nunca sabes con qué ocurrencia va a salir, pero que hacen que cada momento sea inolvidable. Tiene un corazón enorme y una bondad que se nota en cada pequeño gesto. Es una excelente oyente, de esas personas que siempre están dispuestas a escuchar, aconsejar y acompañar, incluso cuando no saben muy bien qué decir.
+
+También es bastante celosa y dramática, capaz de convertir la situación más pequeña en toda una novela, pero eso forma parte de su encanto. A veces exagera, se enfada por tonterías y hace mil dramas, pero detrás de todo eso hay un corazón que siente muchísimo y que quiere de verdad.
+
+Es una mezcla de locura, ternura, celos, risas y mucho cariño. Una amiga que, con su manera tan única de ser, consigue dejar huella en la vida de quienes tienen la suerte de conocerla. Porque, aunque esté un poquito loca, tiene un alma preciosa y es de esas personas que no se encuentran todos los días.`,
+      opcoes: ["Ruth", "Negra", "Oscar", "Daniel", "Celina"],
+      correta: "Ruth",
+      dica: "No es esa… piensa en quién se esconde detrás de estas palabras."
+    },
     10: {
       pergunta: "¿Quién soy yo? 😅❤️",
       texto: `Es una persona con una personalidad fuerte, de esas que no pasan desapercibidas. A veces se busca problemas donde ni siquiera los hay, hace berrinches por cosas pequeñas y consigue enfadarse sola antes de que a alguien le dé tiempo a hacerle nada. Tiene el don de complicar lo que podría ser sencillo, de emperrarse con los detalles y de ponerse de mal humor sin que los demás entiendan muy bien por qué.
